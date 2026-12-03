@@ -8,7 +8,7 @@ Badge 3D « Contact » du portfolio d'Anthony Fournials (Readymag).
 Servi via jsDelivr (épinglé sur une révision précise, pour un cache stable) :
 
 ```
-https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@106254ecb69732dc9c03b7a08127576d84f91900/badge.js
+https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@1a3c885212e69e77ae33a39a3ea2d327573b7ab8/badge.js
 ```
 
 Le snippet Readymag charge `badge.js` uniquement au survol / clic sur le bouton CONTACT.
