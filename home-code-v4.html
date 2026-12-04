@@ -352,7 +352,7 @@
   function heroOf(page) {                                     // la grande image / vidéo du haut de la page projet
     var best = null;
     page.querySelectorAll('.rmwidget').forEach(function (w) {
-      if (!/widget-(video|picture)/.test(w.className) || w.offsetWidth < 600) return;
+      if (!/\b(video|picture|widget-video|widget-picture)\b/.test(w.className) || w.offsetWidth < 600) return;
       if (!best || w.offsetTop < best.offsetTop) best = w;
     });
     return best;
@@ -383,7 +383,10 @@
     (function waitHero() {
       var page = pageNum() === num ? pageEl() : null, hero = page && heroOf(page);
       if (!hero && performance.now() - t0 < 2500) return requestAnimationFrame(waitHero);
-      var r1 = hero ? hero.getBoundingClientRect() : { left: 0, top: innerHeight * .25, width: innerWidth, height: innerWidth * .57 };
+      // position du hero à l'écran (la page Readymag est mise à l'échelle par zoom CSS)
+      var pz = page ? (parseFloat(getComputedStyle(page).zoom) || zoom()) : zoom(), sw = page && page.closest('.content-scroll-wrapper');
+      var r1 = hero ? { left: hero.offsetLeft * pz, top: hero.offsetTop * pz - (sw ? sw.scrollTop : 0), width: hero.offsetWidth * pz, height: hero.offsetHeight * pz }
+                    : { left: 0, top: innerHeight * .25, width: innerWidth, height: innerWidth * .57 };
       var hv = hero && hero.querySelector('video');
       var a0 = performance.now();
       (function step(now) {
