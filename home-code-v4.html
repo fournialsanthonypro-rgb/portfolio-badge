@@ -2,7 +2,7 @@
   /* Logo d'intro (Lottie, vectoriel) : FOURNIALS ANTHONY en grand -> F-A */
   #fa-logo { position: fixed; inset: 0; z-index: 1000; pointer-events: none;
     display: flex; align-items: center; justify-content: center; }
-  #fa-logo .stage { width: clamp(220px, 25.5vw, 475px); aspect-ratio: 16 / 9; opacity: 0; transition: opacity .4s ease; }
+  #fa-logo .stage { width: clamp(187px, 21.7vw, 404px); aspect-ratio: 16 / 9; opacity: 0; transition: opacity .4s ease; }
   #fa-logo.ready .stage { opacity: 1; }
   #fa-logo canvas { display: block; width: 100% !important; height: 100% !important; clip-path: inset(4px); }  /* masque les liserés du lecteur Lottie sur les bords */
   /* Étape 2 : F à gauche, A à droite, la barre s'étire entre les deux */
@@ -24,8 +24,12 @@
   html:not(.fa-ready) .page-content-container .rmwidget { opacity: 0 !important; transition: none !important; }
   .fa-row.fa-off { opacity: 0 !important; pointer-events: none !important; }
   /* Badge (Info) : voile blanc au lieu de noir, texte du bas en noir */
-  #badge-layer { background: rgba(255, 255, 255, 0) !important; }   /* départ en blanc transparent : le fondu ne passe pas par le gris */
-  #badge-layer.dim { background: rgba(255, 255, 255, .55) !important; }
+  /* Le voile (blanc + flou) est un calque à part dont on anime seulement l'opacité :
+     le navigateur l'anime sur la carte graphique, donc il reste fluide pendant que le badge 3D se prépare */
+  #badge-layer, #badge-layer.dim { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  #badge-layer::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(255, 255, 255, .55);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .6s ease; will-change: opacity; }
+  #badge-layer.dim::before { opacity: 1; }
   #badge-hint, #badge-load { color: #000 !important; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
@@ -335,7 +339,8 @@
     e.preventDefault(); e.stopImmediatePropagation();
     load().then(function (m) { m.openBadge(); }).catch(function (err) { console.error('Badge :', err); });
   }, true);
-  window.addEventListener('pointerover', function (e) { if (infoWidget(e.target)) load(); }, true);   // préchargement au survol
+  window.addEventListener('pointerover', function (e) { if (infoWidget(e.target)) load(); }, true);
+  setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { load(); }); }, 12000);   // préchargé après l'intro   // préchargement au survol
   setInterval(function () { document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) { if (infoWidget(w)) w.style.cursor = 'pointer'; }); }, 500);
 })();
 </script>
