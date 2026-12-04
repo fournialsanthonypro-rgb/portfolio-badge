@@ -331,7 +331,8 @@
   var mod = null;
   function load() { return mod || (mod = import(BASE + 'badge.js')); }
   var vEl = null;
-  function veil() { if (!vEl) { vEl = document.createElement('div'); vEl.id = 'fa-veil'; document.body.appendChild(vEl); } return vEl; }
+  function veil() { if (!vEl) { vEl = document.createElement('div'); vEl.id = 'fa-veil'; document.body.appendChild(vEl); void vEl.offsetWidth; } return vEl; }
+  setTimeout(veil, 3000);                                            // créé à l'avance pour que le fondu parte bien de 0
   function watch() {                                                 // le voile disparaît quand le badge se ferme
     var L = document.getElementById('badge-layer'); if (!L || L._faWatch) return; L._faWatch = true;
     var seen = false;
