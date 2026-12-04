@@ -11,7 +11,7 @@
   /* Étape 3 : colonne de projets en défilement infini ; celui qui croise la barre s'agrandit et se lance */
   #fa-col { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
   /* apparition des projets : du centre vers le haut et le bas */
-  #fa-col .it { opacity: 0; transition: opacity .55s ease; }
+  #fa-col .it { opacity: 0; transition: opacity .9s cubic-bezier(.25,.1,.25,1); }
   #fa-col.on .it { opacity: 1; }
   #fa-col .it { position: absolute; left: 50%; top: 0; overflow: hidden; background: #111; pointer-events: auto; cursor: pointer;
     will-change: transform; transform-origin: 50% 50%; }
@@ -19,7 +19,7 @@
   html.fa-col-on, html.fa-col-on body { overflow: hidden !important; overscroll-behavior: none; }
   .fa-src { opacity: 0 !important; pointer-events: none !important; }
   /* Infos du projet sélectionné (en haut à gauche) : une ligne par projet, une seule visible */
-  .fa-row { transition: opacity .35s ease; }
+  .fa-row { transition: opacity .6s ease; }
   .fa-row.fa-off { opacity: 0 !important; pointer-events: none !important; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
@@ -98,11 +98,11 @@
   /* ---------- Étape 3 : défilement infini des projets ----------
      Les projets = les blocs (images, vidéos, formes) posés dans Readymag au centre de la page, dans l'ordre de haut en bas.
      Au scroll, ils défilent à l'infini ; celui qui passe sur la barre grandit et sa vidéo se lance. */
-  var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.12, SNAP: 180,
-              STAGGER: 110,       // délai (ms) entre chaque « anneau » de projets à l'apparition
+  var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.075, SNAP: 180,
+              STAGGER: 140,       // délai (ms) entre chaque « anneau » de projets à l'apparition
               DWELL: 2000,        // au bout de 2 s sur le même projet…
-              GROW: 1.4,          // …il s'agrandit encore de 40 % (et pousse les autres)
-              GROW_EASE: 0.07 };  // vitesse de cet agrandissement   // tailles en unités de la page Readymag (1024 de large)
+              GROW: 1.6,          // …il s'agrandit encore de 60 % (et pousse les autres)
+              GROW_EASE: 0.035 };  // vitesse de cet agrandissement   // tailles en unités de la page Readymag (1024 de large)
   var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0;
   function zoom() { return innerWidth / 1024; }
   function sources() {
@@ -193,13 +193,13 @@
     if (performance.now() - lastInput > COL.SNAP && Math.abs(target - pos) < 40) {   // à l'arrêt : on se cale sur le projet le plus proche
       var best = 1e9, off = 0;
       items.forEach(function (it) { var d = wrap(it.c - target); if (Math.abs(d) < Math.abs(best)) best = d; });
-      target += best * 0.15;
+      target += best * 0.08;
     }
     pos += (target - pos) * COL.SMOOTH;
     drawColumn();
     requestAnimationFrame(loop);
   }
-  function input(dy) { target += dy / zoom(); lastInput = performance.now(); }
+  function input(dy) { target += 0.85 * dy / zoom(); lastInput = performance.now(); }
   function startColumn() {
     if (!buildColumn()) return;
     clearInterval(hideRows); setupRows();
@@ -213,7 +213,7 @@
     setTimeout(function () {
       items.forEach(function (it) { it.el.style.transitionDelay = ''; });
       showTopRight();                                                  // puis les boutons en haut à droite
-    }, maxRing * COL.STAGGER + 550);
+    }, maxRing * COL.STAGGER + 900);
     window.addEventListener('wheel', function (e) { e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
     var ty = null;
     window.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
