@@ -1,0 +1,270 @@
+<style>
+  /* Logo d'intro (Lottie, vectoriel) : FOURNIALS ANTHONY en grand -> F-A */
+  #fa-logo { position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; }
+  #fa-logo .stage { width: clamp(220px, 25.5vw, 475px); aspect-ratio: 16 / 9; opacity: 0; transition: opacity .4s ease; }
+  #fa-logo.ready .stage { opacity: 1; }
+  #fa-logo canvas { display: block; width: 100% !important; height: 100% !important; clip-path: inset(4px); }  /* masque les liserés du lecteur Lottie sur les bords */
+  /* Étape 2 : F à gauche, A à droite, la barre s'étire entre les deux */
+  #fa-bar { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; overflow: visible; }
+  #fa-bar path, #fa-bar rect { fill: #000; }
+  /* Étape 3 : colonne de projets en défilement infini ; celui qui croise la barre s'agrandit et se lance */
+  #fa-col { position: fixed; inset: 0; z-index: 1001; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  #fa-col.on { opacity: 1; }
+  #fa-col .it { position: absolute; left: 50%; top: 0; overflow: hidden; background: #111; pointer-events: auto; cursor: pointer;
+    will-change: transform; transform-origin: 50% 50%; }
+  #fa-col .it img, #fa-col .it video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  html.fa-col-on, html.fa-col-on body { overflow: hidden !important; overscroll-behavior: none; }
+  .fa-src { opacity: 0 !important; pointer-events: none !important; }
+  /* Infos du projet sélectionné (en haut à gauche) : une ligne par projet, une seule visible */
+  .fa-row { transition: opacity .35s ease; }
+  .fa-row.fa-off { opacity: 0 !important; pointer-events: none !important; }
+  .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
+<script>
+(function () {
+  var SRC = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@1e538fb659914676e3587fffa6d616487b1fdc3b/logo-fa.json';
+  var HOLD = 1200;  // temps (ms) pendant lequel FOURNIALS ANTHONY reste affiché avant l'animation
+  var SPEED = 0.6;  // vitesse de l'animation (1 = celle d'After Effects, 0.6 = plus lent)
+
+  function pageNum() { var m = location.pathname.match(/\/(\d+)\/?$/); return m && !/^\d{6,}$/.test(m[1]) ? +m[1] : 1; }
+
+  var box = document.createElement('div'); box.id = 'fa-logo';
+  box.innerHTML = '<div class="stage"></div>';
+  document.body.appendChild(box);
+
+  var anim = lottie.loadAnimation({
+    container: box.firstChild, renderer: 'canvas', loop: false, autoplay: false, path: SRC,   // canvas : fluide, même sur Safari
+    rendererSettings: { preserveAspectRatio: 'xMidYMid meet', clearCanvas: true, dpr: Math.min(window.devicePixelRatio || 1, 3) }
+  });
+  anim.setSpeed(SPEED);
+  // On attend que la page soit vraiment affichée (fin du chargement Readymag) avant de lancer l'animation
+  var loaded = document.readyState === 'complete', domReady = false, started = false;
+  function start() {
+    if (started || !loaded || !domReady) return;
+    started = true;
+    setTimeout(function () {
+      box.classList.add('ready');                       // FOURNIALS ANTHONY apparaît en fondu
+      setTimeout(function () { anim.play(); }, HOLD);   // puis l'animation jusqu'à F-A, qui reste affiché
+    }, 400);
+  }
+  if (!loaded) window.addEventListener('load', function () { loaded = true; start(); });
+  anim.addEventListener('DOMLoaded', function () { anim.goToAndStop(0, true); domReady = true; start(); });
+
+  /* ---------- Étape 2 : F-A rétrécit, puis F part à gauche, A à droite, la barre s'étire ---------- */
+  var PARTS = {"F":{"x":1621.17,"y":873.68,"d":"M-26.93,137.92L-2.41,137.92C0.22,137.92 1.97,139.67 1.97,142.3L1.97,148.87C1.97,151.49 0.22,153.25 -2.41,153.25L-146.02,153.25C-148.65,153.25 -150.4,151.49 -150.4,148.87L-150.4,142.3C-150.4,139.67 -148.65,137.92 -146.02,137.92L-130.26,137.92C-117.12,137.92 -104.86,130.91 -104.86,112.09L-104.86,-112.09C-104.86,-130.91 -117.12,-137.92 -130.26,-137.92L-146.02,-137.92C-148.65,-137.92 -150.4,-139.67 -150.4,-142.3L-150.4,-148.87C-150.4,-151.49 -148.65,-153.25 -146.02,-153.25L138.58,-153.25C141.21,-153.25 142.96,-151.93 143.39,-148.87L150.4,-67.43C150.4,-62.17 141.21,-60.42 139.01,-64.36C112.31,-132.23 97.42,-133.54 58.89,-133.54L-52.32,-133.54L-52.32,-20.14L42.69,-20.14C72.9,-20.14 94.79,-38.53 94.79,-61.3C94.79,-63.93 96.55,-65.68 99.17,-65.68L105.74,-65.68C108.36,-65.68 110.11,-63.93 110.11,-61.3L110.11,40.72C110.11,43.34 108.36,45.09 105.74,45.09L99.17,45.09C96.55,45.09 94.79,43.34 94.79,40.72C94.79,17.95 72.9,-0.44 42.69,-0.44L-52.32,-0.44L-52.32,112.09C-52.32,130.91 -40.06,137.92 -26.93,137.92Z"},"A":{"x":2176.83,"y":873.68,"d":"M53.64,40.28L-17.73,-89.32L-85.16,40.28L53.64,40.28ZM-5.91,-153.25L-0.22,-153.25C1.97,-153.25 3.72,-152.37 5.03,-150.18L151.71,115.15C159.15,128.29 168.79,137.92 188.05,137.92C190.68,137.92 192.43,139.67 192.43,142.3L192.43,148.87C192.43,151.49 190.68,153.25 188.05,153.25L66.77,153.25C64.15,153.25 62.39,151.49 62.39,148.87L62.39,142.3C62.39,139.67 64.15,137.92 66.77,137.92L73.78,137.92C95.67,137.92 98.73,122.59 89.1,105.08L64.14,59.99L-95.67,59.99L-116.25,99.83C-129.82,125.66 -110.56,137.92 -93.04,137.92L-89.1,137.92C-86.47,137.92 -84.72,139.67 -84.72,142.3L-84.72,148.87C-84.72,151.49 -86.47,153.25 -89.1,153.25L-188.05,153.25C-190.68,153.25 -192.43,151.49 -192.43,148.87L-192.43,142.3C-192.43,139.67 -190.68,137.92 -188.05,137.92C-171.41,137.92 -155.65,128.72 -143.39,105.08L-11.16,-150.18C-10.29,-152.37 -8.1,-153.25 -5.91,-153.25Z"},"D":{"x":1902.26,"y":875.74,"d":"M-99.83,-9.85L99.83,-9.85C102.45,-9.85 104.21,-8.1 104.21,-5.48L104.21,5.47C104.21,8.1 102.45,9.85 99.83,9.85L-99.83,9.85C-102.45,9.85 -104.21,8.1 -104.21,5.47L-104.21,-5.48C-104.21,-8.1 -102.45,-9.85 -99.83,-9.85Z"}};          // F, A et la barre (D), en coordonnées de la composition After Effects (3840 × 2160)
+  var SHRINK = 0.49;       // F-A rétrécit encore (taille finale : 49 % de F-A)
+  var GAP = 0.3;           // espace ajouté entre les lettres et la barre (en hauteur de lettre)
+  var T_PAUSE = 350, T_SHRINK = 650, T_GAP = 120, T_SPREAD = 1300;   // durées (ms)
+  var ease = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };   // ease-in-out
+  var NS = 'http://www.w3.org/2000/svg', bar = null, geo = null, prog = { s: 0, p: 0 };
+
+  function margin() { return Math.max(16, Math.min(32, innerWidth * 0.02)); }
+  function buildBar() {
+    bar = document.createElementNS(NS, 'svg'); bar.id = 'fa-bar';
+    var html = '';
+    ['F', 'A'].forEach(function (k) {
+      html += '<g id="fa-' + k + '"><path fill-rule="evenodd" transform="translate(' + PARTS[k].x + ' ' + PARTS[k].y + ')" d="' + PARTS[k].d + '"/></g>';
+    });
+    html += '<rect id="fa-D"/><path id="fa-Dsrc" fill-rule="evenodd" style="visibility:hidden" transform="translate(' + PARTS.D.x + ' ' + PARTS.D.y + ')" d="' + PARTS.D.d + '"/>';
+    bar.innerHTML = html;
+    box.appendChild(bar);
+    var bb = function (id, p) { var b = bar.querySelector(id).getBBox(); return { x0: b.x + p.x, x1: b.x + b.width + p.x, y0: b.y + p.y, y1: b.y + b.height + p.y }; };
+    geo = { F: bb('#fa-F path', PARTS.F), A: bb('#fa-A path', PARTS.A), D: bb('#fa-Dsrc', PARTS.D) };
+    geo.cx = (geo.F.x0 + geo.A.x1) / 2; geo.cy = (Math.min(geo.F.y0, geo.A.y0) + Math.max(geo.F.y1, geo.A.y1)) / 2;
+  }
+  function layout() {                       // dessine F, A et la barre selon l'avancement (s = rétrécissement, p = écartement)
+    var r = box.firstChild.getBoundingClientRect(), k = r.width / 3840;
+    var sc = k * (1 - (1 - SHRINK) * ease(prog.s)), p = ease(prog.p), M = margin();
+    var cx = r.left + k * geo.cx, cy = r.top + k * geo.cy;
+    var X = function (x) { return cx + sc * (x - geo.cx); }, Y = function (y) { return cy + sc * (y - geo.cy); };
+    var dF = p * (M - X(geo.F.x0)), dA = p * ((innerWidth - M) - X(geo.A.x1));
+    var tf = function (dx) { return 'translate(' + (cx - sc * geo.cx + dx) + ' ' + (cy - sc * geo.cy) + ') scale(' + sc + ')'; };
+    bar.querySelector('#fa-F').setAttribute('transform', tf(dF));
+    bar.querySelector('#fa-A').setAttribute('transform', tf(dA));
+    var d = bar.querySelector('#fa-D'), h = sc * (geo.D.y1 - geo.D.y0);
+    var g = p * GAP * sc * (geo.F.y1 - geo.F.y0);   // l'espace s'ouvre pendant l'écartement
+    d.setAttribute('x', X(geo.D.x0) + dF + g); d.setAttribute('width', Math.max(0, (X(geo.D.x1) + dA - g) - (X(geo.D.x0) + dF + g)));
+    d.setAttribute('y', Y(geo.D.y0)); d.setAttribute('height', h); d.setAttribute('rx', h * 0.22);
+  }
+  function tween(key, ms, done) {
+    var t0 = performance.now();
+    (function f(now) { prog[key] = Math.min(1, (now - t0) / ms); layout(); if (prog[key] < 1) requestAnimationFrame(f); else if (done) done(); })(t0);
+  }
+
+  /* ---------- Étape 3 : défilement infini des projets ----------
+     Les projets = les blocs (images, vidéos, formes) posés dans Readymag au centre de la page, dans l'ordre de haut en bas.
+     Au scroll, ils défilent à l'infini ; celui qui passe sur la barre grandit et sa vidéo se lance. */
+  var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.12, SNAP: 180 };   // tailles en unités de la page Readymag (1024 de large)
+  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1;
+  function zoom() { return innerWidth / 1024; }
+  function sources() {
+    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    var out = [];
+    page.querySelectorAll('.rmwidget').forEach(function (w) {
+      if (/widget-background|widget-text/.test(w.className)) return;
+      var cx = w.offsetLeft + w.offsetWidth / 2;
+      if (w.offsetWidth > 700 || w.offsetWidth < 20 || Math.abs(cx - 512) > 80) return;   // seulement la colonne centrale
+      out.push(w);
+    });
+    return out.sort(function (a, b) { return a.offsetTop - b.offsetTop; });
+  }
+  function mediaOf(w) {
+    var v = w.querySelector('video'), i = w.querySelector('img');
+    if (v && (v.currentSrc || v.src)) { var nv = document.createElement('video'); nv.src = v.currentSrc || v.src; nv.muted = true; nv.loop = true; nv.playsInline = true; nv.preload = 'metadata'; return nv; }
+    if (i && (i.currentSrc || i.src)) { var ni = document.createElement('img'); ni.src = i.currentSrc || i.src; ni.alt = ''; return ni; }
+    return null;
+  }
+  function buildColumn() {
+    var src = sources(); if (!src.length) return false;
+    nSrc = src.length;
+    col = document.createElement('div'); col.id = 'fa-col'; document.body.appendChild(col);
+    var copies = 1, base = 0;
+    src.forEach(function (w) { base += COL.W * w.offsetHeight / w.offsetWidth + COL.GAP; });
+    while (base * copies * zoom() < 2.6 * innerHeight) copies++;              // assez de copies pour remplir l'écran
+    for (var c = 0; c < copies; c++) src.forEach(function (w, k) {
+      var el = document.createElement('div'); el.className = 'it';
+      var m = mediaOf(w); if (m) el.appendChild(m);
+      else { var bg = getComputedStyle(w).backgroundColor, inner = w.firstElementChild && getComputedStyle(w.firstElementChild).backgroundColor;
+             el.style.background = (inner && inner !== 'rgba(0, 0, 0, 0)') ? inner : (bg !== 'rgba(0, 0, 0, 0)' ? bg : '#111'); }
+      var link = w.querySelector('a[href]');
+      el.addEventListener('click', function () { if (link) link.click(); });
+      col.appendChild(el);
+      items.push({ el: el, ratio: w.offsetHeight / w.offsetWidth, media: m && m.tagName === 'VIDEO' ? m : null });
+      w.classList.add('fa-src');
+    });
+    var y = 0;
+    items.forEach(function (it) { it.h0 = COL.W * it.ratio; it.c = y + it.h0 / 2; y += it.h0 + COL.GAP; });
+    L = y;
+    return true;
+  }
+  function erf(x) { var t = 1 / (1 + .3275911 * Math.abs(x)), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x < 0 ? -e : e; }
+  function wrap(d) { d = ((d % L) + L) % L; return d > L / 2 ? d - L : d; }
+  function drawColumn() {
+    var z = zoom(), R = COL.REACH * COL.W, k = COL.BIG - 1, n = items.length, G = COL.GAP;
+    var bar = document.getElementById('fa-D'), br = bar && bar.getBoundingClientRect(), Y0 = br ? br.top + br.height / 2 : innerHeight / 2;
+    var S = items.map(function (it) { var d = wrap(it.c - pos); return 1 + k * Math.exp(-(d / R) * (d / R)); });   // grossissement selon la distance à la barre
+    var a = 0, best = 1e9;                                             // le projet qui se trouve sur la barre
+    items.forEach(function (it, i) { var d = Math.abs(wrap(it.c - pos)); if (d < best) { best = d; a = i; } });
+    // position du point "barre" à l'intérieur du segment du projet a (segment = demi-espace + projet + demi-espace)
+    var u = wrap(pos - items[a].c) + items[a].h0 / 2 + G / 2;          // 0 .. h0 + G (unités page)
+    var h = items[a].h0, sa = S[a];
+    var uScreen = u < G / 2 ? u : (u < G / 2 + h ? G / 2 + (u - G / 2) * sa : G / 2 + h * sa + (u - G / 2 - h));
+    var top = Y0 - uScreen * z;                                        // haut du segment de a, à l'écran
+    var place = function (i, segTop) {
+      var it = items[i], w = COL.W * S[i] * z, hh = it.h0 * S[i] * z, y = segTop + G / 2 * z;
+      it.el.style.width = w + 'px'; it.el.style.height = hh + 'px';
+      it.el.style.transform = 'translate3d(' + (-w / 2) + 'px,' + y + 'px,0)';
+      it.el.style.visibility = (y > innerHeight + 50 || y + hh < -50) ? 'hidden' : '';
+      return (it.h0 * S[i] + G) * z;                                   // hauteur du segment à l'écran
+    };
+    var down = top, up = top, half = Math.floor((n - 1) / 2);
+    down += place(a, top);
+    for (var s1 = 1; s1 <= n - 1 - half; s1++) { var i1 = (a + s1) % n; down += place(i1, down); }     // projets suivants, en dessous
+    for (var s2 = 1; s2 <= half; s2++) { var i2 = (a - s2 + n) % n; up -= (items[i2].h0 * S[i2] + G) * z; place(i2, up); }   // précédents, au-dessus
+    if (a !== active) {
+      items.forEach(function (it, i) { if (it.media) { if (i === a) { try { it.media.play(); } catch (e) {} } else it.media.pause(); } });
+      active = a;
+      showRow(a % nSrc);
+    }
+  }
+  function loop() {
+    if (performance.now() - lastInput > COL.SNAP && Math.abs(target - pos) < 40) {   // à l'arrêt : on se cale sur le projet le plus proche
+      var best = 1e9, off = 0;
+      items.forEach(function (it) { var d = wrap(it.c - target); if (Math.abs(d) < Math.abs(best)) best = d; });
+      target += best * 0.15;
+    }
+    pos += (target - pos) * COL.SMOOTH;
+    drawColumn();
+    requestAnimationFrame(loop);
+  }
+  function input(dy) { target += dy / zoom(); lastInput = performance.now(); }
+  function startColumn() {
+    if (!buildColumn()) return;
+    clearInterval(hideRows); setupRows();
+    var first = items[0]; pos = target = first.c;                     // le premier projet démarre sur la barre
+    document.documentElement.classList.add('fa-col-on');
+    drawColumn(); requestAnimationFrame(function () { col.classList.add('on'); });
+    window.addEventListener('wheel', function (e) { e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
+    var ty = null;
+    window.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener('touchmove', function (e) { if (ty === null) return; e.preventDefault(); input((ty - e.touches[0].clientY) * 1.5); ty = e.touches[0].clientY; }, { passive: false });
+    window.addEventListener('touchend', function () { ty = null; });
+    window.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') input(120); if (e.key === 'ArrowUp') input(-120); });
+    loop();
+  }
+
+
+  /* ---------- Infos du projet (haut gauche) : ligne k = projet k de la colonne ----------
+     Dans Readymag : une ligne de textes par projet, empilées sous la première, dans le même ordre que les images. */
+  var infoRows = [], nSrc = 1, shownRow = -1;
+  function findRows() {
+    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    var groups = [];
+    page.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) {
+      if (!w.offsetWidth || w.offsetLeft > 400 || w.offsetTop > 260 || !(w.textContent || '').trim()) return;
+      var g = groups.find(function (g) { return Math.abs(g.top - w.offsetTop) < 4; });
+      if (g) g.els.push(w); else groups.push({ top: w.offsetTop, els: [w] });
+    });
+    return groups.sort(function (a, b) { return a.top - b.top; });
+  }
+  function setupRows() {
+    infoRows = findRows(); if (infoRows.length < 2) { infoRows = []; return; }
+    infoRows.forEach(function (r) { r.els.forEach(function (e) {
+      e.classList.add('fa-row', 'fa-off'); e.style.translate = '0 ' + (infoRows[0].top - r.top) + 'px'; }); });
+  }
+  function showRow(i) {
+    if (!infoRows.length || i === shownRow) return; shownRow = i;
+    infoRows.forEach(function (r, k) { r.els.forEach(function (e) { e.classList.toggle('fa-off', k !== i % infoRows.length); }); });
+  }
+  var hideRows = setInterval(function () {                       // cachées tant que la colonne n'est pas affichée
+    if (pageNum() !== 1 || infoRows.length) return;
+    var g = findRows(); if (g.length > 1) g.forEach(function (r) { r.els.forEach(function (e) { e.classList.add('fa-row', 'fa-off'); }); });
+  }, 100);
+
+  /* ---------- « Selected » souligné ---------- */
+  setInterval(function () {
+    document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) {
+      if (w.querySelector('.fa-sel') || !/^\s*Selected\b/i.test(w.textContent || '')) return;
+      var walker = document.createTreeWalker(w, NodeFilter.SHOW_TEXT), n;
+      while ((n = walker.nextNode())) {
+        var i = n.nodeValue.search(/Selected/i); if (i < 0) continue;
+        var r = n.splitText(i); r.splitText(8);
+        var sp = document.createElement('span'); sp.className = 'fa-sel'; r.parentNode.insertBefore(sp, r); sp.appendChild(r); break;
+      }
+    });
+  }, 300);
+
+  var hideSrc = setInterval(function () { if (pageNum() === 1) sources().forEach(function (w) { w.classList.add('fa-src'); }); }, 100);   // les blocs d'origine restent cachés
+  anim.addEventListener('complete', function () {
+    buildBar(); layout();
+    box.firstChild.style.visibility = 'hidden';          // on remplace l'animation Lottie par F, A et la barre (identiques)
+    setTimeout(function () { tween('s', T_SHRINK, function () { setTimeout(function () { tween('p', T_SPREAD, startColumn); }, T_GAP); }); }, T_PAUSE);
+  });
+  window.addEventListener('resize', function () { if (bar) layout(); });
+
+  // visible seulement sur l'accueil
+  setInterval(function () { box.style.display = pageNum() === 1 ? '' : 'none'; }, 300);
+})();
+</script>
+
+<script>
+/* Badge (Infos) : au clic sur « Infos » (ou « Contact »), le badge 3D tombe */
+(function () {
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@107b6bbd422e143947bc569862146bcf571477f5/';
+  var mod = null;
+  function load() { return mod || (mod = import(BASE + 'badge.js')); }
+  function infoWidget(el) {
+    var w = el && el.closest && el.closest('.rmwidget');
+    return w && /^\s*(infos?|contact)\s*$/i.test(w.textContent || '') ? w : null;
+  }
+  window.addEventListener('click', function (e) {
+    if (!infoWidget(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    load().then(function (m) { m.openBadge(); }).catch(function (err) { console.error('Badge :', err); });
+  }, true);
+  window.addEventListener('pointerover', function (e) { if (infoWidget(e.target)) load(); }, true);   // préchargement au survol
+  setInterval(function () { document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) { if (infoWidget(w)) w.style.cursor = 'pointer'; }); }, 500);
+})();
+</script>
