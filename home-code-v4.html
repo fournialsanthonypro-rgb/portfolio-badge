@@ -27,9 +27,9 @@
   /* Le voile (blanc + flou) est un calque à part dont on anime seulement l'opacité :
      le navigateur l'anime sur la carte graphique, donc il reste fluide pendant que le badge 3D se prépare */
   #badge-layer, #badge-layer.dim { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  #badge-layer::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(255, 255, 255, .55);
+  #fa-veil { position: fixed; inset: 0; z-index: 2147482999; pointer-events: none; background: rgba(255, 255, 255, .55);
     -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .6s ease; will-change: opacity; }
-  #badge-layer.dim::before { opacity: 1; }
+  #fa-veil.on { opacity: 1; }
   #badge-hint, #badge-load { color: #000 !important; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
@@ -330,6 +330,17 @@
   var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@107b6bbd422e143947bc569862146bcf571477f5/';
   var mod = null;
   function load() { return mod || (mod = import(BASE + 'badge.js')); }
+  var vEl = null;
+  function veil() { if (!vEl) { vEl = document.createElement('div'); vEl.id = 'fa-veil'; document.body.appendChild(vEl); } return vEl; }
+  function watch() {                                                 // le voile disparaît quand le badge se ferme
+    var L = document.getElementById('badge-layer'); if (!L || L._faWatch) return; L._faWatch = true;
+    var seen = false;
+    new MutationObserver(function () {
+      if (L.classList.contains('dim')) seen = true;
+      else if (seen) { seen = false; veil().classList.remove('on'); }
+    }).observe(L, { attributes: true, attributeFilter: ['class'] });
+    if (L.classList.contains('dim')) seen = true;
+  }
   function infoWidget(el) {
     var w = el && el.closest && el.closest('.rmwidget');
     return w && /^\s*(infos?|contact)\s*$/i.test(w.textContent || '') ? w : null;
@@ -337,7 +348,10 @@
   window.addEventListener('click', function (e) {
     if (!infoWidget(e.target)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    load().then(function (m) { m.openBadge(); }).catch(function (err) { console.error('Badge :', err); });
+    veil().classList.add('on');                                   // le voile démarre tout de suite…
+    load().then(function (m) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { m.openBadge(); watch(); }, 30); }); });   // …puis le badge se prépare
+    }).catch(function (err) { console.error('Badge :', err); veil().classList.remove('on'); });
   }, true);
   window.addEventListener('pointerover', function (e) { if (infoWidget(e.target)) load(); }, true);
   setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { load(); }); }, 12000);   // préchargé après l'intro   // préchargement au survol
