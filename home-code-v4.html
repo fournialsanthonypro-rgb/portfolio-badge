@@ -13,7 +13,7 @@
   #fa-col.on { opacity: 1; }
   #fa-col .it { position: absolute; left: 50%; top: 0; overflow: hidden; background: #111; pointer-events: auto; cursor: pointer;
     will-change: transform; transform-origin: 50% 50%; }
-  #fa-col .it img, #fa-col .it video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #fa-col .it img, #fa-col .it video, #fa-col .it canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
   html.fa-col-on, html.fa-col-on body { overflow: hidden !important; overscroll-behavior: none; }
   .fa-src { opacity: 0 !important; pointer-events: none !important; }
   /* Infos du projet sélectionné (en haut à gauche) : une ligne par projet, une seule visible */
@@ -110,12 +110,21 @@
     });
     return out.sort(function (a, b) { return a.offsetTop - b.offsetTop; });
   }
+  // Les vidéos Readymag sont lues en streaming (blob) : on ne peut pas les copier.
+  // On déplace donc la vraie vidéo dans le projet actif ; les autres affichent une image fixe (canvas).
   function mediaOf(w) {
     var v = w.querySelector('video'), i = w.querySelector('img');
-    if (v && (v.currentSrc || v.src)) { var nv = document.createElement('video'); nv.src = v.currentSrc || v.src; nv.muted = true; nv.loop = true; nv.playsInline = true; nv.preload = 'metadata'; return nv; }
-    if (i && (i.currentSrc || i.src)) { var ni = document.createElement('img'); ni.src = i.currentSrc || i.src; ni.alt = ''; return ni; }
+    if (v) { var cv = document.createElement('canvas'); cv.width = 320; cv.height = Math.round(320 * w.offsetHeight / w.offsetWidth); return { node: cv, live: v }; }
+    if (i && (i.currentSrc || i.src)) { var ni = document.createElement('img'); ni.src = i.currentSrc || i.src; ni.alt = ''; return { node: ni }; }
     return null;
   }
+  function snap(it) { try { if (it.live.readyState >= 2) { it.node.getContext('2d').drawImage(it.live, 0, 0, it.node.width, it.node.height); it.snapped = true; } } catch (e) {} }
+  function attachLive(it) {
+    var v = it.live; v.muted = true; v.loop = true; v.playsInline = true;
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
+    it.el.appendChild(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+  }
+  function detachLive(it) { snap(it); it.live.pause(); if (it.live.parentNode === it.el) it.el.removeChild(it.live); }
   function buildColumn() {
     var src = sources(); if (!src.length) return false;
     nSrc = src.length;
@@ -125,15 +134,16 @@
     while (base * copies * zoom() < 2.6 * innerHeight) copies++;              // assez de copies pour remplir l'écran
     for (var c = 0; c < copies; c++) src.forEach(function (w, k) {
       var el = document.createElement('div'); el.className = 'it';
-      var m = mediaOf(w); if (m) el.appendChild(m);
+      var m = mediaOf(w); if (m) el.appendChild(m.node);
       else { var bg = getComputedStyle(w).backgroundColor, inner = w.firstElementChild && getComputedStyle(w.firstElementChild).backgroundColor;
              el.style.background = (inner && inner !== 'rgba(0, 0, 0, 0)') ? inner : (bg !== 'rgba(0, 0, 0, 0)' ? bg : '#111'); }
       var link = w.querySelector('a[href]');
       el.addEventListener('click', function () { if (link) link.click(); });
       col.appendChild(el);
-      items.push({ el: el, ratio: w.offsetHeight / w.offsetWidth, media: m && m.tagName === 'VIDEO' ? m : null });
+      items.push({ el: el, ratio: w.offsetHeight / w.offsetWidth, node: m && m.node, live: m && m.live });
       w.classList.add('fa-src');
     });
+    var tries = 0, sn = setInterval(function () { var left = 0; items.forEach(function (it) { if (it.live && !it.snapped) { snap(it); if (!it.snapped) left++; } }); if (!left || ++tries > 100) clearInterval(sn); }, 150);
     var y = 0;
     items.forEach(function (it) { it.h0 = COL.W * it.ratio; it.c = y + it.h0 / 2; y += it.h0 + COL.GAP; });
     L = y;
@@ -164,7 +174,8 @@
     for (var s1 = 1; s1 <= n - 1 - half; s1++) { var i1 = (a + s1) % n; down += place(i1, down); }     // projets suivants, en dessous
     for (var s2 = 1; s2 <= half; s2++) { var i2 = (a - s2 + n) % n; up -= (items[i2].h0 * S[i2] + G) * z; place(i2, up); }   // précédents, au-dessus
     if (a !== active) {
-      items.forEach(function (it, i) { if (it.media) { if (i === a) { try { it.media.play(); } catch (e) {} } else it.media.pause(); } });
+      if (active >= 0 && items[active].live) detachLive(items[active]);
+      if (items[a].live) attachLive(items[a]);
       active = a;
       showRow(a % nSrc);
     }
