@@ -31,6 +31,7 @@
     -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .6s ease; will-change: opacity; }
   #fa-veil.on { opacity: 1; }
   #badge-hint, #badge-load { color: #000 !important; }
+  .rmwidget.widget-text-v3 a { color: inherit !important; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
@@ -40,6 +41,7 @@
   var HOLD = 1200;  // temps (ms) pendant lequel FOURNIALS ANTHONY reste affiché avant l'animation
   var SPEED = 0.6;  // vitesse de l'animation (1 = celle d'After Effects, 0.6 = plus lent)
 
+  function pageEl() { return document.querySelector('article.page.center-page .page-content-container') || document.querySelector('.page-content-container'); }
   function pageNum() { var m = location.pathname.match(/\/(\d+)\/?$/); return m && !/^\d{6,}$/.test(m[1]) ? +m[1] : 1; }
 
   var box = document.createElement('div'); box.id = 'fa-logo';
@@ -128,7 +130,7 @@
   var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0;
   function zoom() { return innerWidth / 1024; }
   function sources() {
-    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    var page = pageEl(); if (!page) return [];
     var out = [];
     page.querySelectorAll('.rmwidget').forEach(function (w) {
       if (/widget-background|widget-text/.test(w.className)) return;
@@ -169,8 +171,8 @@
       var m = mediaOf(w); if (m) el.appendChild(m.node);
       else { var bg = getComputedStyle(w).backgroundColor, inner = w.firstElementChild && getComputedStyle(w.firstElementChild).backgroundColor;
              el.style.background = (inner && inner !== 'rgba(0, 0, 0, 0)') ? inner : (bg !== 'rgba(0, 0, 0, 0)' ? bg : '#111'); }
-      var link = w.querySelector('a[href]');
-      el.addEventListener('click', function () { if (link) link.click(); });
+      var idx = items.length;
+      el.addEventListener('click', function () { clickItem(idx); });
       col.appendChild(el);
       items.push({ el: el, ratio: w.offsetHeight / w.offsetWidth, node: m && m.node, live: m && m.live });
       w.classList.add('fa-src');
@@ -228,6 +230,7 @@
   function input(dy) { target += 0.85 * dy / zoom(); lastInput = performance.now(); }
   function startColumn() {
     if (!buildColumn()) return;
+    homeOn = true;
     clearInterval(hideRows); setupRows();
     topRight().forEach(function (w) { w.classList.add('fa-row', 'fa-off'); });
     sources().forEach(function (w) { w.classList.add('fa-src'); });
@@ -243,12 +246,13 @@
       items.forEach(function (it) { it.el.style.transitionDelay = ''; });
       showTopRight();                                                  // puis les boutons en haut à droite
     }, maxRing * COL.STAGGER + 900);
-    window.addEventListener('wheel', function (e) { e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
+    var onHome = function () { return homeOn && !busy; };
+    window.addEventListener('wheel', function (e) { if (!homeOn) return; e.preventDefault(); if (onHome()) input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
     var ty = null;
     window.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
-    window.addEventListener('touchmove', function (e) { if (ty === null) return; e.preventDefault(); input((ty - e.touches[0].clientY) * 1.5); ty = e.touches[0].clientY; }, { passive: false });
+    window.addEventListener('touchmove', function (e) { if (ty === null || !homeOn) return; e.preventDefault(); if (onHome()) input((ty - e.touches[0].clientY) * 1.5); ty = e.touches[0].clientY; }, { passive: false });
     window.addEventListener('touchend', function () { ty = null; });
-    window.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') input(120); if (e.key === 'ArrowUp') input(-120); });
+    window.addEventListener('keydown', function (e) { if (!onHome()) return; if (e.key === 'ArrowDown') input(120); if (e.key === 'ArrowUp') input(-120); if (e.key === 'Enter') clickItem(active); });
     loop();
   }
 
@@ -257,7 +261,7 @@
      Dans Readymag : une ligne de textes par projet, empilées sous la première, dans le même ordre que les images. */
   var infoRows = [], nSrc = 1, shownRow = -1, textsReady = false;
   function findRows() {
-    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    var page = pageEl(); if (!page) return [];
     var groups = [];
     page.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) {
       if (!w.offsetWidth || w.offsetLeft > 400 || w.offsetTop > 260 || !(w.textContent || '').trim()) return;
@@ -283,7 +287,7 @@
 
   /* ---------- Boutons en haut à droite (Selected, archives / Infos) : cachés jusqu'à la fin de l'apparition ---------- */
   function topRight() {
-    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    var page = pageEl(); if (!page) return [];
     return [].filter.call(page.querySelectorAll('.rmwidget.widget-text-v3'), function (w) { return w.offsetWidth && w.offsetLeft > 600 && w.offsetTop <= 260; });
   }
   var hideTR = setInterval(function () { if (pageNum() === 1) topRight().forEach(function (w) { w.classList.add('fa-row', 'fa-off'); }); }, 100);
@@ -313,11 +317,128 @@
 
   var hideSrc = setInterval(function () { if (pageNum() === 1) sources().forEach(function (w) { w.classList.add('fa-src'); }); }, 100);   // les blocs d'origine restent cachés
   anim.addEventListener('complete', function () {
+    if (pageNum() !== 1) return;                         // arrivée directe sur une page projet : l'accueil démarrera sans intro
     buildBar(); layout();
     box.firstChild.style.visibility = 'hidden';          // on remplace l'animation Lottie par F, A et la barre (identiques)
     setTimeout(function () { tween('s', T_SHRINK, function () { setTimeout(function () { tween('p', T_SPREAD, startColumn); }, T_GAP); }); }, T_PAUSE);
   });
   window.addEventListener('resize', function () { if (bar) layout(); });
+
+  /* ---------- Ouverture d'un projet ----------
+     Chaque projet a sa page Readymag (mise en page modifiable dans l'éditeur).
+     PROJECT_PAGES : numéro de page de chaque projet, dans l'ordre de la colonne (0 = pas encore de page). */
+  var PROJECT_PAGES = [2, 0, 0, 0, 0, 0, 0];
+  var T_OPEN = 1100;                                          // durée de l'agrandissement (ms)
+  var homeOn = false, busy = false;
+  var homePath = (function () { var p = location.pathname.replace(/\/?$/, '/'); return pageNum() === 1 ? p : p.replace(/[^\/]+\/$/, ''); })();
+  function go(path) {
+    if (window.Backbone && Backbone.history && Backbone.history.started !== false) Backbone.history.navigate(path.replace(/^\//, ''), { trigger: true });
+    else location.href = path;
+  }
+  function clickItem(i) {
+    if (busy || !items.length) return;
+    if (i !== active) { target += wrap(items[i].c - target); lastInput = performance.now(); return; }   // un autre projet : on le ramène sur la barre
+    openProject(i);
+  }
+  // clic sur l'année / le nom / les services du projet affiché = ouvrir le projet
+  window.addEventListener('click', function (e) {
+    if (!homeOn || busy || pageNum() !== 1) return;
+    var w = e.target.closest && e.target.closest('.rmwidget');
+    if (w && w.classList.contains('fa-row') && !w.classList.contains('fa-off') && infoRows.some(function (r) { return r.els.indexOf(w) >= 0; })) openProject(active);
+  }, true);
+  setInterval(function () { infoRows.forEach(function (r) { r.els.forEach(function (e) { e.style.cursor = PROJECT_PAGES[shownRow] ? 'pointer' : ''; }); }); }, 500);
+
+  var easeIO = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  function heroOf(page) {                                     // la grande image / vidéo du haut de la page projet
+    var best = null;
+    page.querySelectorAll('.rmwidget').forEach(function (w) {
+      if (!/widget-(video|picture)/.test(w.className) || w.offsetWidth < 600) return;
+      if (!best || w.offsetTop < best.offsetTop) best = w;
+    });
+    return best;
+  }
+  function openProject(i) {
+    var num = PROJECT_PAGES[i % nSrc]; if (!num || busy) return;
+    busy = true;
+    var it = items[i], r0 = it.el.getBoundingClientRect();
+    // le projet sélectionné sort de la colonne dans un calque à part
+    var zoomEl = document.createElement('div'); zoomEl.id = 'fa-zoom';
+    zoomEl.style.cssText = 'position:fixed;left:0;top:0;z-index:1003;overflow:hidden;background:#111;pointer-events:none;will-change:transform;transform-origin:0 0;' +
+      'width:' + r0.width + 'px;height:' + r0.height + 'px;transform:translate(' + r0.left + 'px,' + r0.top + 'px)';
+    var media = it.live || it.node;
+    if (it.live) { it.live.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block'; zoomEl.appendChild(it.live); }
+    else if (it.node) zoomEl.appendChild(it.node.cloneNode(true));
+    document.body.appendChild(zoomEl);
+    it.el.style.visibility = 'hidden';
+    // fond blanc sous le calque (sauf la bande du haut : les textes restent en place d'une page à l'autre)
+    var cover = document.createElement('div'); cover.id = 'fa-cover';
+    cover.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:' + (34 * zoom()) + 'px;z-index:1000;background:#fff;pointer-events:none;transition:opacity .6s ease';
+    document.body.appendChild(cover);
+    col.style.transition = 'opacity .5s ease'; col.style.opacity = '0';
+    if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
+    go(homePath + num + '/');
+    leaveHome(true);
+    // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
+    var t0 = performance.now();
+    (function waitHero() {
+      var page = pageNum() === num ? pageEl() : null, hero = page && heroOf(page);
+      if (!hero && performance.now() - t0 < 2500) return requestAnimationFrame(waitHero);
+      var r1 = hero ? hero.getBoundingClientRect() : { left: 0, top: innerHeight * .25, width: innerWidth, height: innerWidth * .57 };
+      var hv = hero && hero.querySelector('video');
+      var a0 = performance.now();
+      (function step(now) {
+        var k = easeIO(Math.min(1, (now - a0) / T_OPEN));
+        var x = r0.left + (r1.left - r0.left) * k, y = r0.top + (r1.top - r0.top) * k;
+        var w = r0.width + (r1.width - r0.width) * k, h = r0.height + (r1.height - r0.height) * k;
+        zoomEl.style.width = w + 'px'; zoomEl.style.height = h + 'px'; zoomEl.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        if (k > .35) cover.style.opacity = '0';
+        if (k < 1) return requestAnimationFrame(step);
+        // fin : la vraie vidéo de la page prend le relais (même image), puis le calque disparaît
+        if (hv && it.live) { try { hv.currentTime = it.live.currentTime; hv.muted = true; var pr = hv.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+        setTimeout(function () {
+          zoomEl.style.transition = 'opacity .35s ease'; zoomEl.style.opacity = '0';
+          setTimeout(function () {
+            if (it.live) { it.live.pause(); it.el.appendChild(it.live); }
+            zoomEl.remove(); cover.remove(); it.el.style.visibility = ''; busy = false;
+          }, 380);
+        }, hv ? 250 : 0);
+      })(a0);
+    })();
+  }
+  function leaveHome(keep) {
+    homeOn = false;
+    document.documentElement.classList.remove('fa-col-on');
+    if (!keep) { if (col) col.style.opacity = '0'; if (bar) bar.style.opacity = '0'; }
+    setTimeout(function () { if (!homeOn) { if (col) col.style.display = 'none'; if (bar) bar.style.display = 'none'; } }, 600);
+  }
+  function backHome() {                                       // retour sur l'accueil : la colonne réapparaît là où on l'avait laissée
+    if (!col) return;
+    homeOn = true; busy = false;
+    document.documentElement.classList.add('fa-col-on');
+    col.style.display = ''; if (bar) bar.style.display = '';
+    sources().forEach(function (w) { w.classList.add('fa-src'); });
+    requestAnimationFrame(function () { col.style.opacity = '1'; if (bar) bar.style.opacity = '1'; });
+    var a = items[active]; if (a && a.live) attachLive(a);
+    activeSince = performance.now();
+  }
+  // « Selected » sur une page projet = retour à l'accueil
+  window.addEventListener('click', function (e) {
+    if (pageNum() === 1) return;
+    var w = e.target.closest && e.target.closest('.rmwidget');
+    if (w && /^\s*Selected/i.test(w.textContent || '')) { e.preventDefault(); e.stopPropagation(); go(homePath); }
+  }, true);
+  setInterval(function () { document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) { if (/^\s*Selected/i.test(w.textContent || '')) w.style.cursor = 'pointer'; }); }, 500);
+  // surveille le changement de page
+  var lastPage = pageNum();
+  setInterval(function () {
+    var n = pageNum(); if (n === lastPage) return; lastPage = n;
+    if (n === 1) {
+      if (col) backHome();
+      else {                                                   // arrivé sur une page projet, puis accueil : on saute l'intro
+        box.firstChild.style.visibility = 'hidden'; buildBar(); prog.s = prog.p = 1; layout(); startColumn();
+      }
+    } else if (homeOn) leaveHome(false);
+  }, 120);
 
   // visible seulement sur l'accueil
   setInterval(function () { box.style.display = pageNum() === 1 ? '' : 'none'; }, 300);
