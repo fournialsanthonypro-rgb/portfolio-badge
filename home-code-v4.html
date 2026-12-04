@@ -441,7 +441,7 @@
         box.style.display = ''; box.firstChild.style.visibility = 'hidden';
         var tries = 0;
         (function quick() {                                    // on attend que la page d'accueil soit affichée et mise en page
-          var src = sources(), ok = src.length && src.every(function (w) { return w.offsetWidth > 0; }) && box.firstChild.getBoundingClientRect().width > 0;
+          var src = sources(), ok = src.length && src.every(function (w) { return w.offsetWidth > 0 && (!/\bvideo\b/.test(w.className) || w.querySelector('video')); }) && box.firstChild.getBoundingClientRect().width > 0;
           if (!ok && ++tries < 100) return setTimeout(quick, 50);
           if (pageNum() !== 1 || col) return;
           if (!bar) buildBar(); prog.s = prog.p = 1; layout(); startColumn();
