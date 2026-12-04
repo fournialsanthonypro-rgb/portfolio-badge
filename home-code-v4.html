@@ -351,7 +351,7 @@
     e.preventDefault(); e.stopImmediatePropagation();
     veil().classList.add('on');                                   // le voile démarre tout de suite…
     load().then(function (m) {
-      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { m.openBadge(); watch(); }, 30); }); });   // …puis le badge se prépare
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { m.openBadge(); watch(); }, 380); }); });   // …puis le badge se prépare
     }).catch(function (err) { console.error('Badge :', err); veil().classList.remove('on'); });
   }, true);
   window.addEventListener('pointerover', function (e) { if (infoWidget(e.target)) load(); }, true);
