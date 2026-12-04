@@ -20,6 +20,8 @@
   .fa-src { opacity: 0 !important; pointer-events: none !important; }
   /* Infos du projet sélectionné (en haut à gauche) : une ligne par projet, une seule visible */
   .fa-row { transition: opacity .6s ease; }
+  /* au chargement : on ne voit rien d'autre que l'animation du logo */
+  html:not(.fa-ready) .page-content-container .rmwidget { opacity: 0 !important; transition: none !important; }
   .fa-row.fa-off { opacity: 0 !important; pointer-events: none !important; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
@@ -207,6 +209,9 @@
   function startColumn() {
     if (!buildColumn()) return;
     clearInterval(hideRows); setupRows();
+    topRight().forEach(function (w) { w.classList.add('fa-row', 'fa-off'); });
+    sources().forEach(function (w) { w.classList.add('fa-src'); });
+    document.documentElement.classList.add('fa-ready');              // tout est en place : on lève le masque de chargement
     var first = items[0]; pos = target = first.c;                     // le premier projet démarre sur la barre
     document.documentElement.classList.add('fa-col-on');
     drawColumn();
@@ -230,7 +235,7 @@
 
   /* ---------- Infos du projet (haut gauche) : ligne k = projet k de la colonne ----------
      Dans Readymag : une ligne de textes par projet, empilées sous la première, dans le même ordre que les images. */
-  var infoRows = [], nSrc = 1, shownRow = -1;
+  var infoRows = [], nSrc = 1, shownRow = -1, textsReady = false;
   function findRows() {
     var page = document.querySelector('.page-content-container'); if (!page) return [];
     var groups = [];
@@ -248,6 +253,7 @@
   }
   function showRow(i) {
     if (!infoRows.length || i === shownRow) return; shownRow = i;
+    if (!textsReady) return;                                     // les textes apparaissent après les images
     infoRows.forEach(function (r, k) { r.els.forEach(function (e) { e.classList.toggle('fa-off', k !== i % infoRows.length); }); });
   }
   var hideRows = setInterval(function () {                       // cachées tant que la colonne n'est pas affichée
@@ -261,7 +267,16 @@
     return [].filter.call(page.querySelectorAll('.rmwidget.widget-text-v3'), function (w) { return w.offsetWidth && w.offsetLeft > 600 && w.offsetTop <= 260; });
   }
   var hideTR = setInterval(function () { if (pageNum() === 1) topRight().forEach(function (w) { w.classList.add('fa-row', 'fa-off'); }); }, 100);
-  function showTopRight() { clearInterval(hideTR); topRight().forEach(function (w) { w.classList.remove('fa-off'); }); }
+  // Apparition des textes (projet en haut à gauche + boutons en haut à droite), de gauche à droite
+  function showTopRight() {
+    clearInterval(hideTR); textsReady = true;
+    var row = infoRows.length ? infoRows[Math.max(0, shownRow) % infoRows.length].els : [];
+    var els = row.concat(topRight()).sort(function (a, b) { return a.getBoundingClientRect().left - b.getBoundingClientRect().left; });
+    els.forEach(function (e, k) { e.style.transitionDelay = (k * 130) + 'ms'; e.classList.remove('fa-off'); });
+    setTimeout(function () { els.forEach(function (e) { e.style.transitionDelay = ''; }); }, els.length * 130 + 700);
+  }
+  if (pageNum() !== 1) document.documentElement.classList.add('fa-ready');
+  setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 15000);   // sécurité si quelque chose ne charge pas
 
   /* ---------- « Selected » souligné ---------- */
   setInterval(function () {
