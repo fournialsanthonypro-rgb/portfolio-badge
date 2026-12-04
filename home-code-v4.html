@@ -9,8 +9,10 @@
   #fa-bar { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; overflow: visible; }
   #fa-bar path, #fa-bar rect { fill: #000; }
   /* Étape 3 : colonne de projets en défilement infini ; celui qui croise la barre s'agrandit et se lance */
-  #fa-col { position: fixed; inset: 0; z-index: 1001; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
-  #fa-col.on { opacity: 1; }
+  #fa-col { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
+  /* apparition des projets : du centre vers le haut et le bas */
+  #fa-col .it { opacity: 0; transition: opacity .55s ease; }
+  #fa-col.on .it { opacity: 1; }
   #fa-col .it { position: absolute; left: 50%; top: 0; overflow: hidden; background: #111; pointer-events: auto; cursor: pointer;
     will-change: transform; transform-origin: 50% 50%; }
   #fa-col .it img, #fa-col .it video, #fa-col .it canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -96,8 +98,12 @@
   /* ---------- Étape 3 : défilement infini des projets ----------
      Les projets = les blocs (images, vidéos, formes) posés dans Readymag au centre de la page, dans l'ordre de haut en bas.
      Au scroll, ils défilent à l'infini ; celui qui passe sur la barre grandit et sa vidéo se lance. */
-  var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.12, SNAP: 180 };   // tailles en unités de la page Readymag (1024 de large)
-  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1;
+  var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.12, SNAP: 180,
+              STAGGER: 110,       // délai (ms) entre chaque « anneau » de projets à l'apparition
+              DWELL: 2000,        // au bout de 2 s sur le même projet…
+              GROW: 1.4,          // …il s'agrandit encore de 40 % (et pousse les autres)
+              GROW_EASE: 0.07 };  // vitesse de cet agrandissement   // tailles en unités de la page Readymag (1024 de large)
+  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0;
   function zoom() { return innerWidth / 1024; }
   function sources() {
     var page = document.querySelector('.page-content-container'); if (!page) return [];
@@ -157,6 +163,9 @@
     var S = items.map(function (it) { var d = wrap(it.c - pos); return 1 + k * Math.exp(-(d / R) * (d / R)); });   // grossissement selon la distance à la barre
     var a = 0, best = 1e9;                                             // le projet qui se trouve sur la barre
     items.forEach(function (it, i) { var d = Math.abs(wrap(it.c - pos)); if (d < best) { best = d; a = i; } });
+    var now = performance.now(), still = now - Math.max(activeSince, lastInput) > COL.DWELL && a === active;
+    items.forEach(function (it, i) {                                   // agrandissement après 2 s d'arrêt sur un projet
+      var g = (i === a && still) ? COL.GROW : 1; it.g = (it.g || 1) + (g - (it.g || 1)) * COL.GROW_EASE; S[i] *= it.g; });
     // position du point "barre" à l'intérieur du segment du projet a (segment = demi-espace + projet + demi-espace)
     var u = wrap(pos - items[a].c) + items[a].h0 / 2 + G / 2;          // 0 .. h0 + G (unités page)
     var h = items[a].h0, sa = S[a];
@@ -170,13 +179,13 @@
       return (it.h0 * S[i] + G) * z;                                   // hauteur du segment à l'écran
     };
     var down = top, up = top, half = Math.floor((n - 1) / 2);
-    down += place(a, top);
-    for (var s1 = 1; s1 <= n - 1 - half; s1++) { var i1 = (a + s1) % n; down += place(i1, down); }     // projets suivants, en dessous
-    for (var s2 = 1; s2 <= half; s2++) { var i2 = (a - s2 + n) % n; up -= (items[i2].h0 * S[i2] + G) * z; place(i2, up); }   // précédents, au-dessus
+    down += place(a, top); items[a].ring = 0;
+    for (var s1 = 1; s1 <= n - 1 - half; s1++) { var i1 = (a + s1) % n; down += place(i1, down); items[i1].ring = s1; }     // projets suivants, en dessous
+    for (var s2 = 1; s2 <= half; s2++) { var i2 = (a - s2 + n) % n; up -= (items[i2].h0 * S[i2] + G) * z; place(i2, up); items[i2].ring = s2; }   // précédents, au-dessus
     if (a !== active) {
       if (active >= 0 && items[active].live) detachLive(items[active]);
       if (items[a].live) attachLive(items[a]);
-      active = a;
+      active = a; activeSince = performance.now();
       showRow(a % nSrc);
     }
   }
@@ -196,7 +205,15 @@
     clearInterval(hideRows); setupRows();
     var first = items[0]; pos = target = first.c;                     // le premier projet démarre sur la barre
     document.documentElement.classList.add('fa-col-on');
-    drawColumn(); requestAnimationFrame(function () { col.classList.add('on'); });
+    drawColumn();
+    var maxRing = 0;                                                   // chaque projet apparaît selon sa distance au centre
+    items.forEach(function (it) { it.el.style.transitionDelay = (it.ring * COL.STAGGER) + 'ms';
+      if (it.el.style.visibility !== 'hidden') maxRing = Math.max(maxRing, it.ring); });
+    requestAnimationFrame(function () { col.classList.add('on'); });
+    setTimeout(function () {
+      items.forEach(function (it) { it.el.style.transitionDelay = ''; });
+      showTopRight();                                                  // puis les boutons en haut à droite
+    }, maxRing * COL.STAGGER + 550);
     window.addEventListener('wheel', function (e) { e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
     var ty = null;
     window.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
@@ -233,6 +250,14 @@
     if (pageNum() !== 1 || infoRows.length) return;
     var g = findRows(); if (g.length > 1) g.forEach(function (r) { r.els.forEach(function (e) { e.classList.add('fa-row', 'fa-off'); }); });
   }, 100);
+
+  /* ---------- Boutons en haut à droite (Selected, archives / Infos) : cachés jusqu'à la fin de l'apparition ---------- */
+  function topRight() {
+    var page = document.querySelector('.page-content-container'); if (!page) return [];
+    return [].filter.call(page.querySelectorAll('.rmwidget.widget-text-v3'), function (w) { return w.offsetWidth && w.offsetLeft > 600 && w.offsetTop <= 260; });
+  }
+  var hideTR = setInterval(function () { if (pageNum() === 1) topRight().forEach(function (w) { w.classList.add('fa-row', 'fa-off'); }); }, 100);
+  function showTopRight() { clearInterval(hideTR); topRight().forEach(function (w) { w.classList.remove('fa-off'); }); }
 
   /* ---------- « Selected » souligné ---------- */
   setInterval(function () {
