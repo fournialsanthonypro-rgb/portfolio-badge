@@ -232,7 +232,7 @@
       if (active >= 0 && items[active].live) detachLive(items[active]);
       if (items[a].live) attachLive(items[a]);
       active = a; activeSince = performance.now();
-      showRow(a % nSrc);
+      requestRow(a % nSrc);
     }
   }
   function loop() {
@@ -290,19 +290,31 @@
     infoRows.forEach(function (r) { r.els.forEach(function (e) {
       e.classList.add('fa-row', 'fa-off'); e.style.translate = '0 ' + (infoRows[0].top - r.top) + 'px'; }); });
   }
-  function showRow(i) {
-    if (!infoRows.length || i === shownRow) return; shownRow = i;
+  // le texte ne change que quand on s'arrête un instant sur un projet (pas à chaque projet survolé en scrollant vite)
+  var ROW_DELAY = 220, rowTimer = 0, visRow = -1;
+  function requestRow(i) {
+    shownRow = i; clearTimeout(rowTimer);
     if (!textsReady) return;                                     // les textes apparaissent après les images
-    var inc = infoRows[i % infoRows.length].els;
-    infoRows.forEach(function (r, k) {                           // l'ancienne ligne sort par le haut…
-      if (k === i % infoRows.length) return;
+    rowTimer = setTimeout(function () { showRow(i); }, ROW_DELAY);
+  }
+  function hardHide(e) {
+    clearTimeout(e._riseT); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; });
+    e.style.transition = 'none'; e.classList.add('fa-off'); e.classList.remove('fa-rise', 'fa-up', 'fa-down'); void e.offsetWidth; e.style.transition = '';
+  }
+  function showRow(i) {
+    if (!infoRows.length) return;
+    var n = infoRows.length, ni = i % n; if (ni === visRow) return;
+    infoRows.forEach(function (r, k) {
+      if (k === ni) return;
       r.els.forEach(function (e) {
-        if (e.classList.contains('fa-off')) return;
-        clearTimeout(e._riseT); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; }); e.classList.remove('fa-down'); e.classList.add('fa-rise', 'fa-up');
-        e._riseT = setTimeout(function () { e.style.transition = 'none'; e.classList.add('fa-off'); e.classList.remove('fa-rise', 'fa-up'); void e.offsetWidth; e.style.transition = ''; }, 380);
+        if (k !== visRow) { if (!e.classList.contains('fa-off') || e.classList.contains('fa-rise')) hardHide(e); return; }   // une seule ligne à la fois
+        clearTimeout(e._riseT); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; });
+        e.classList.remove('fa-down'); e.classList.add('fa-rise', 'fa-up');                                           // l'ancienne ligne sort par le haut…
+        e._riseT = setTimeout(function () { hardHide(e); }, 380);
       });
     });
-    riseIn(inc.slice().sort(function (a, b) { return a.offsetLeft - b.offsetLeft; }), function (e) { e.classList.remove('fa-off', 'fa-up'); }, 50);   // …la nouvelle monte depuis le bas
+    visRow = ni;
+    riseIn(infoRows[ni].els.slice().sort(function (a, b) { return a.offsetLeft - b.offsetLeft; }), function (e) { e.classList.remove('fa-off', 'fa-up'); }, 50);   // …la nouvelle monte depuis le bas
   }
   var hideRows = setInterval(function () {                       // cachées tant que la colonne n'est pas affichée
     if (pageNum() !== 1 || infoRows.length) return;
@@ -318,7 +330,7 @@
   // Apparition des textes (projet en haut à gauche + boutons en haut à droite), de gauche à droite
   function showTopRight() {
     clearInterval(hideTR); textsReady = true;
-    var row = infoRows.length ? infoRows[Math.max(0, shownRow) % infoRows.length].els : [];
+    var row = infoRows.length ? infoRows[(visRow = Math.max(0, shownRow) % infoRows.length)].els : [];
     var els = row.concat(topRight()).sort(function (a, b) { return a.getBoundingClientRect().left - b.getBoundingClientRect().left; });
     riseIn(els, function (e) { e.classList.remove('fa-off'); });
   }
