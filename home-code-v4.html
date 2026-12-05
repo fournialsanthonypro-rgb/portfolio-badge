@@ -353,7 +353,7 @@
     else location.href = path;
   }
   function clickItem(i) {
-    if (busy || !items.length) return;
+    if (busy || !homeOn || !items.length) return;
     if (i !== active) { target += wrap(items[i].c - target); lastInput = performance.now(); return; }   // un autre projet : on le ramène sur la barre
     openProject(i);
   }
@@ -396,7 +396,7 @@
     document.body.appendChild(cover);
     col.style.transition = 'opacity .5s ease'; col.style.opacity = '0';
     if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
-    goPage(num);
+    goPage(num); lastPage = num;
     leaveHome(true);
     setTimeout(function () { var pg = pageEl(); if (!pg || !heroOf(pg)) location.href = homePath + num + '/'; }, 3000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement   // sécurité : si la page ne s'est pas ouverte, on la charge directement
     // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
@@ -429,12 +429,12 @@
           hideOwn(); var ho = setInterval(hideOwn, 200); setTimeout(function () { clearInterval(ho); }, 4000);   // la vidéo de la page reste cachée derrière
           lent = { it: it, hero: hero, stop: function () { clearInterval(ho); } };
           hero.style.opacity = '';
-          zoomEl.remove(); cover.remove(); busy = false;
+          zoomEl.remove(); cover.remove(); busy = false; showMini();
         } else {                                                  // pas de vidéo dans la page : fondu court
           zoomEl.style.transition = 'opacity .25s ease'; zoomEl.style.opacity = '0';
           setTimeout(function () {
             if (it.live) { it.live.pause(); it.el.appendChild(it.live); }
-            zoomEl.remove(); cover.remove(); it.el.style.visibility = ''; busy = false;
+            zoomEl.remove(); cover.remove(); it.el.style.visibility = ''; busy = false; showMini();
           }, 260);
           if (hero) { hero.style.transition = 'opacity .25s ease'; hero.style.opacity = ''; }
         }
@@ -457,7 +457,7 @@
   function backHome() {                                       // retour sur l'accueil : la colonne réapparaît là où on l'avait laissée
     giveBack();
     if (!col) return;
-    homeOn = true; busy = false;
+    homeOn = true;
     document.documentElement.classList.add('fa-col-on');
     col.style.display = ''; if (bar) bar.style.display = '';
     sources().forEach(function (w) { w.classList.add('fa-src'); });
@@ -484,7 +484,11 @@
       all = all ? { x0: Math.min(all.x0, r.x0), y0: Math.min(all.y0, r.y0), x1: Math.max(all.x1, r.x1), y1: Math.max(all.y1, r.y1) } : Object.assign({}, r);
     });
     mini._boxes = boxes; mini._all = all;
-    mini.addEventListener('click', function () { if (!busy && pageNum() !== 1) { hideMini(); goPage(1); } });
+    mini.addEventListener('click', function () {               // retour à l'accueil
+      if (busy || !mini.classList.contains('on')) return;
+      busy = true; hideMini(); goPage(1); lastPage = 1; setTimeout(enterHome, 0);
+      setTimeout(function () { busy = false; }, 700);           // on ignore les clics pendant le retour
+    });
     return mini;
   }
   function placeMini() {
@@ -524,23 +528,29 @@
   window.addEventListener('resize', function () { if (mini && mini.classList.contains('on')) placeMini(); });
 
   // surveille le changement de page
-  var lastPage = pageNum();
+  function enterHome() {
+    if (col) return backHome();
+    giveBack();                                                // arrivé directement sur une page projet : l'accueil démarre sans l'intro
+    box.style.display = ''; box.firstChild.style.visibility = 'hidden';
+    var tries = 0;
+    (function quick() {                                        // on attend que la page d'accueil soit affichée et mise en page
+      var src = sources(), ok = src.length && src.every(function (w) { return w.offsetWidth > 0 && (!/\bvideo\b/.test(w.className) || w.querySelector('video')); }) && box.firstChild.getBoundingClientRect().width > 0;
+      if (!ok && ++tries < 100) return setTimeout(quick, 50);
+      if (lastPage !== 1 || col) return;
+      if (!bar) buildBar(); prog.s = prog.p = 1; layout(); startColumn();
+    })();
+  }
+  // (les clics du site gèrent eux-mêmes le changement de page ; ceci ne sert que pour les boutons précédent / suivant du navigateur)
+  var lastPage = pageNum(), seen = 0;
   setInterval(function () {
-    var n = pageNum(); if (n === lastPage) return; lastPage = n;
-    if (n !== 1) setTimeout(function () { if (pageNum() !== 1) showMini(); }, busy ? T_OPEN + 300 : 400);
+    var n = pageNum();
+    if (n === lastPage || busy) { seen = 0; return; }
+    if (++seen < 3) return;                                    // l'adresse doit être stable un petit moment
+    seen = 0; lastPage = n;
+    if (n !== 1) showMini();
     if (n === 1) {
       hideMini();
-      if (col) backHome();
-      else {                                                   // arrivé sur une page projet, puis accueil : on saute l'intro
-        box.style.display = ''; box.firstChild.style.visibility = 'hidden';
-        var tries = 0;
-        (function quick() {                                    // on attend que la page d'accueil soit affichée et mise en page
-          var src = sources(), ok = src.length && src.every(function (w) { return w.offsetWidth > 0 && (!/\bvideo\b/.test(w.className) || w.querySelector('video')); }) && box.firstChild.getBoundingClientRect().width > 0;
-          if (!ok && ++tries < 100) return setTimeout(quick, 50);
-          if (pageNum() !== 1 || col) return;
-          if (!bar) buildBar(); prog.s = prog.p = 1; layout(); startColumn();
-        })();
-      }
+      enterHome();
     } else if (homeOn) leaveHome(false);
   }, 120);
 
