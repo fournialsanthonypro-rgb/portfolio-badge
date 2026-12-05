@@ -43,6 +43,9 @@
   #fa-mini .p:nth-child(2) svg { transition-delay: .08s; }
   #fa-mini .p:nth-child(3) svg { transition-delay: .16s; }
   #fa-mini:not(.on) svg { transition-delay: 0s; transition-duration: .35s; }
+  .fa-rise { overflow: hidden !important; }
+  .fa-rise > * { transition: transform .7s cubic-bezier(.2, .7, .1, 1); }
+  .fa-rise.fa-down > * { transform: translateY(115%); transition: none; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
@@ -308,8 +311,22 @@
     clearInterval(hideTR); textsReady = true;
     var row = infoRows.length ? infoRows[Math.max(0, shownRow) % infoRows.length].els : [];
     var els = row.concat(topRight()).sort(function (a, b) { return a.getBoundingClientRect().left - b.getBoundingClientRect().left; });
-    els.forEach(function (e, k) { e.style.transitionDelay = (k * 130) + 'ms'; e.classList.remove('fa-off'); });
-    setTimeout(function () { els.forEach(function (e) { e.style.transitionDelay = ''; }); }, els.length * 130 + 700);
+    riseIn(els, function (e) { e.classList.remove('fa-off'); });
+  }
+  // Apparition « par le bas » (comme le petit logo F-A) : chaque texte monte dans son cadre, de gauche à droite
+  var RISE_STEP = 90;                                           // délai entre deux textes (ms)
+  function riseIn(els, show) {
+    els.forEach(function (e) {
+      e.classList.add('fa-rise', 'fa-down');
+      e.style.transition = 'none'; if (show) show(e);            // visible tout de suite… mais caché sous son cadre
+    });
+    void document.body.offsetWidth;
+    els.forEach(function (e, k) {
+      e.style.transition = '';
+      var kids = [].slice.call(e.children); kids.forEach(function (c) { c.style.transitionDelay = (k * RISE_STEP) + 'ms'; });
+      requestAnimationFrame(function () { e.classList.remove('fa-down'); });
+    });
+    setTimeout(function () { els.forEach(function (e) { e.classList.remove('fa-rise'); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; }); }); }, els.length * RISE_STEP + 900);
   }
   if (pageNum() !== 1) document.documentElement.classList.add('fa-ready');
   setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 15000);   // sécurité si quelque chose ne charge pas
@@ -554,7 +571,12 @@
     } else if (homeOn) leaveHome(false);
   }, 120);
 
-  if (pageNum() !== 1) setTimeout(function () { if (pageNum() !== 1) showMini(); }, 1200);
+  if (pageNum() !== 1) (function landing(tries) {             // arrivée directe sur une page projet : les textes du haut montent, puis le logo
+    if (pageNum() === 1) return;
+    var pg = pageEl(), head = pg ? [].filter.call(pg.querySelectorAll('.rmwidget.widget-text-v3'), function (w) { return w.offsetTop < 30 && w.offsetWidth; }) : [];
+    if (head.length < 3 && tries < 60) return setTimeout(function () { landing(tries + 1); }, 100);
+    setTimeout(function () { riseIn(head.sort(function (a, b) { return a.offsetLeft - b.offsetLeft; })); setTimeout(showMini, 300); }, 300);
+  })(0);
 
   // visible seulement sur l'accueil
   setInterval(function () { box.style.display = pageNum() === 1 ? '' : 'none'; }, 300);
