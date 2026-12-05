@@ -330,7 +330,8 @@
   var PROJECT_PAGES = [2, 0, 0, 0, 0, 0, 0];
   var T_OPEN = 1100;                                          // durée de l'agrandissement (ms)
   var homeOn = false, busy = false;
-  var homePath = (function () { var p = location.pathname.replace(/\/?$/, '/'); return pageNum() === 1 ? p : p.replace(/[^\/]+\/$/, ''); })();
+  // adresse de l'accueil (on enlève un éventuel numéro de page à la fin : /1/, /2/…)
+  var homePath = location.pathname.replace(/\/?$/, '/').replace(/\/\d{1,5}\/$/, '/');
   function go(path) {
     if (window.Backbone && Backbone.history && Backbone.history.started !== false) Backbone.history.navigate(path.replace(/^\//, ''), { trigger: true });
     else location.href = path;
@@ -378,6 +379,7 @@
     if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
     go(homePath + num + '/');
     leaveHome(true);
+    setTimeout(function () { var pg = pageEl(); if (pageNum() !== num || !pg || !heroOf(pg)) location.href = homePath + num + '/'; }, 2000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement
     // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
     var t0 = performance.now();
     (function waitHero() {
