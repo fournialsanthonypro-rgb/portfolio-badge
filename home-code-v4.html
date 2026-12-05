@@ -44,8 +44,8 @@
   #fa-mini .p:nth-child(3) svg { transition-delay: .16s; }
   #fa-mini:not(.on) svg { transition-delay: 0s; transition-duration: .35s; }
   .fa-rise { overflow: hidden !important; }
-  .fa-rise > * { transition: transform .7s cubic-bezier(.2, .7, .1, 1); }
-  .fa-rise.fa-down > * { transform: translateY(115%); transition: none; }
+  .fa-rise > * { transition: translate .7s cubic-bezier(.2, .7, .1, 1); }   /* « translate » se combine avec le zoom de Readymag */
+  .fa-rise.fa-down > * { translate: 0 115%; transition: none; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
