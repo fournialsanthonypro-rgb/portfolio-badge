@@ -402,15 +402,21 @@
         zoomEl.style.width = w + 'px'; zoomEl.style.height = h + 'px'; zoomEl.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         if (k > .35) cover.style.opacity = '0';
         if (k < 1) return requestAnimationFrame(step);
-        // fin : la vraie vidéo de la page prend le relais (même image), puis le calque disparaît
-        if (hv && it.live) { try { hv.currentTime = it.live.currentTime; hv.muted = true; var pr = hv.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
-        setTimeout(function () {
-          zoomEl.style.transition = 'opacity .35s ease'; zoomEl.style.opacity = '0';
+        // fin : sans fondu, la vidéo qui vient de grandir est posée directement dans le bloc vidéo de la page
+        // (même vidéo, même cadrage : on la garde, et la vidéo de la page reste cachée derrière)
+        if (hv && it.live) {
+          hv.parentNode.appendChild(it.live);
+          it.live.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block';
+          hv.style.visibility = 'hidden'; try { hv.pause(); } catch (e) {}
+          lent = { it: it, hv: hv };
+          zoomEl.remove(); cover.remove(); busy = false;
+        } else {                                                  // pas de vidéo dans la page : fondu court
+          zoomEl.style.transition = 'opacity .25s ease'; zoomEl.style.opacity = '0';
           setTimeout(function () {
             if (it.live) { it.live.pause(); it.el.appendChild(it.live); }
             zoomEl.remove(); cover.remove(); it.el.style.visibility = ''; busy = false;
-          }, 380);
-        }, hv ? 250 : 0);
+          }, 260);
+        }
       })(a0);
     })();
   }
@@ -420,7 +426,15 @@
     if (!keep) { if (col) col.style.opacity = '0'; if (bar) bar.style.opacity = '0'; }
     setTimeout(function () { if (!homeOn) { if (col) col.style.display = 'none'; if (bar) bar.style.display = 'none'; } }, 600);
   }
+  var lent = null;                                            // vidéo de l'accueil « prêtée » à la page projet
+  function giveBack() {
+    if (!lent) return;
+    var l = lent; lent = null;
+    if (l.it.live) { l.it.live.pause(); l.it.live.style.cssText = ''; l.it.el.appendChild(l.it.live); }
+    l.it.el.style.visibility = ''; l.hv.style.visibility = '';
+  }
   function backHome() {                                       // retour sur l'accueil : la colonne réapparaît là où on l'avait laissée
+    giveBack();
     if (!col) return;
     homeOn = true; busy = false;
     document.documentElement.classList.add('fa-col-on');
