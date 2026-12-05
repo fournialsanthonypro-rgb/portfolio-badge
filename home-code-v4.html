@@ -138,7 +138,7 @@
               DWELL: 2000,        // au bout de 2 s sur le même projet…
               GROW: 1.6,          // …il s'agrandit encore de 60 % (et pousse les autres)
               GROW_EASE: 0.035 };  // vitesse de cet agrandissement   // tailles en unités de la page Readymag (1024 de large)
-  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0;
+  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0, lastY0 = 0;
   function zoom() { return innerWidth / 1024; }
   function sources() {
     var page = pageEl(); if (!page) return [];
@@ -198,7 +198,8 @@
   function wrap(d) { d = ((d % L) + L) % L; return d > L / 2 ? d - L : d; }
   function drawColumn() {
     var z = zoom(), R = COL.REACH * COL.W, k = COL.BIG - 1, n = items.length, G = COL.GAP;
-    var bar = document.getElementById('fa-D'), br = bar && bar.getBoundingClientRect(), Y0 = br ? br.top + br.height / 2 : innerHeight / 2;
+    var bar = document.getElementById('fa-D'), br = bar && bar.getBoundingClientRect(), Y0;
+    if (br && br.height > 0) Y0 = lastY0 = br.top + br.height / 2; else Y0 = lastY0 || innerHeight / 2;   // barre cachée (page projet) : on garde sa dernière position
     var S = items.map(function (it) { var d = wrap(it.c - pos); return 1 + k * Math.exp(-(d / R) * (d / R)); });   // grossissement selon la distance à la barre
     var a = 0, best = 1e9;                                             // le projet qui se trouve sur la barre
     items.forEach(function (it, i) { var d = Math.abs(wrap(it.c - pos)); if (d < best) { best = d; a = i; } });
@@ -235,7 +236,7 @@
       target += best * 0.08;
     }
     pos += (target - pos) * COL.SMOOTH;
-    drawColumn();
+    if (col.style.display !== 'none') drawColumn();                 // rien à dessiner quand la colonne est cachée (page projet)
     requestAnimationFrame(loop);
   }
   function input(dy) { target += 0.85 * dy / zoom(); lastInput = performance.now(); }
@@ -462,7 +463,7 @@
     sources().forEach(function (w) { w.classList.add('fa-src'); });
     requestAnimationFrame(function () { col.style.opacity = '1'; if (bar) bar.style.opacity = '1'; });
     var a = items[active]; if (a && a.live) attachLive(a);
-    activeSince = performance.now();
+    activeSince = lastInput = performance.now() - COL.DWELL - 1;     // le projet reste agrandi comme on l'avait laissé
   }
   /* ---------- Petit logo F-A en haut des pages projet : clic = retour à l'accueil ---------- */
   var mini = null;
