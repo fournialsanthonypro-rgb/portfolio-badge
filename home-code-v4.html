@@ -398,7 +398,7 @@
     if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
     goPage(num); lastPage = num;
     leaveHome(true);
-    setTimeout(function () { var pg = pageEl(); if (!pg || !heroOf(pg)) location.href = homePath + num + '/'; }, 3000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement   // sécurité : si la page ne s'est pas ouverte, on la charge directement
+    setTimeout(function () { var pg = pageEl(); if (lastPage === num && pageNum() !== 1 && (!pg || !heroOf(pg))) location.href = homePath + num + '/'; }, 3000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement   // sécurité : si la page ne s'est pas ouverte, on la charge directement
     // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
     var t0 = performance.now();
     (function waitHero() {
