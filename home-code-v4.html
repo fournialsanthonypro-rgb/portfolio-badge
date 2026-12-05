@@ -44,7 +44,7 @@
   .fa-rise { overflow: hidden !important; }
   .fa-rise > * { transition: translate .7s cubic-bezier(.2, .7, .1, 1); }   /* « translate » se combine avec le zoom de Readymag */
   .fa-rise.fa-down > * { translate: 0 115%; transition: none; }
-  .fa-rise.fa-up > * { translate: 0 -115%; transition: translate .35s cubic-bezier(.5, 0, .75, 0); }
+  .fa-rise.fa-up > * { translate: 0 -115%; transition: translate .3s cubic-bezier(.4, 0, .2, 1); }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
@@ -291,7 +291,7 @@
       e.classList.add('fa-row', 'fa-off'); e.style.translate = '0 ' + (infoRows[0].top - r.top) + 'px'; }); });
   }
   // le texte ne change que quand on s'arrête un instant sur un projet (pas à chaque projet survolé en scrollant vite)
-  var ROW_DELAY = 220, rowTimer = 0, visRow = -1;
+  var ROW_DELAY = 220, ROW_GAP = 200, rowTimer = 0, rowInT = 0, visRow = -1;   // ROW_GAP : la nouvelle ligne entre quand l'ancienne est presque sortie
   function requestRow(i) {
     shownRow = i; clearTimeout(rowTimer);
     if (!textsReady) return;                                     // les textes apparaissent après les images
@@ -310,11 +310,14 @@
         if (k !== visRow) { if (!e.classList.contains('fa-off') || e.classList.contains('fa-rise')) hardHide(e); return; }   // une seule ligne à la fois
         clearTimeout(e._riseT); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; });
         e.classList.remove('fa-down'); e.classList.add('fa-rise', 'fa-up');                                           // l'ancienne ligne sort par le haut…
-        e._riseT = setTimeout(function () { hardHide(e); }, 380);
+        e._riseT = setTimeout(function () { hardHide(e); }, 320);
       });
     });
-    visRow = ni;
-    riseIn(infoRows[ni].els.slice().sort(function (a, b) { return a.offsetLeft - b.offsetLeft; }), function (e) { e.classList.remove('fa-off', 'fa-up'); }, 50);   // …la nouvelle monte depuis le bas
+    var hadOld = visRow >= 0; visRow = ni;
+    var inc = infoRows[ni].els.slice().sort(function (a, b) { return a.offsetLeft - b.offsetLeft; });
+    inc.forEach(function (e) { clearTimeout(e._riseT); });
+    var go = function () { if (visRow === ni) riseIn(inc, function (e) { e.classList.remove('fa-off', 'fa-up'); }, 50); };   // …puis la nouvelle monte depuis le bas
+    if (hadOld) { clearTimeout(rowInT); rowInT = setTimeout(go, ROW_GAP); } else go();
   }
   var hideRows = setInterval(function () {                       // cachées tant que la colonne n'est pas affichée
     if (pageNum() !== 1 || infoRows.length) return;
