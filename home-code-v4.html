@@ -332,22 +332,12 @@
   var homeOn = false, busy = false;
   // adresse de l'accueil (on enlève un éventuel numéro de page à la fin : /1/, /2/…)
   var homePath = location.pathname.replace(/\/?$/, '/').replace(/\/\d{1,5}\/$/, '/');
-  // --- journal de test (temporaire) ---
-  var dbgEl = null, dbgT0 = 0;
-  function dbg(msg) {
-    if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;font:11px/1.35 monospace;background:#ff0;color:#000;padding:6px 8px;max-width:60vw;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(dbgEl); }
-    if (!dbgT0) dbgT0 = performance.now();
-    dbgEl.textContent += (dbgEl.textContent ? '\n' : '') + Math.round(performance.now() - dbgT0) + 'ms ' + msg;
-    try { sessionStorage.setItem('fa_dbg', dbgEl.textContent); } catch (e) {}
-  }
-  try { var prevLog = sessionStorage.getItem('fa_dbg'); if (prevLog) setTimeout(function () { dbg('--- journal précédent ---\n' + prevLog); }, 1500); } catch (e) {}
-  window.addEventListener('click', function (e) {
-    var t = e.target, d = t && t.closest ? (t.closest('#fa-col .it') ? 'item' : (t.closest('.rmwidget') ? 'widget ' + (t.closest('.rmwidget').className.split(' ').slice(0, 3).join('.')) : t.tagName)) : '?';
-    dbg('click sur ' + d + ' | homeOn=' + homeOn + ' busy=' + busy + ' page=' + pageNum());
-  }, true);
-  function go(path) {
-    dbg('go ' + path + ' | from ' + location.pathname + ' | BB=' + !!(window.Backbone && Backbone.history) + ' started=' + (window.Backbone && Backbone.history && Backbone.history.started) + ' root=' + (window.Backbone && Backbone.history && Backbone.history.root));
-    if (window.Backbone && Backbone.history && Backbone.history.started !== false) Backbone.history.navigate(path.replace(/^\//, ''), { trigger: true });
+  // changement de page : routeur du site publié (RM.viewerRouter), sinon celui de la preview (Backbone)
+  function goPage(num) {
+    var vr = window.RM && RM.viewerRouter && RM.viewerRouter.mag && RM.viewerRouter.mag.router;
+    if (vr && vr.go) { vr.go(num, { isPageNum: true }); return; }
+    var path = homePath + (num > 1 ? num + '/' : '');
+    if (window.Backbone && Backbone.history && Backbone.history.navigate) Backbone.history.navigate(path.replace(/^\//, ''), { trigger: true });
     else location.href = path;
   }
   function clickItem(i) {
@@ -374,7 +364,6 @@
   }
   function openProject(i) {
     var num = PROJECT_PAGES[i % nSrc]; if (!num || busy) return;
-    dbg('open ' + i + ' -> page ' + num + ' | homePath=' + homePath + ' | ' + innerWidth + 'x' + innerHeight);
     busy = true;
     var it = items[i], r0 = it.el.getBoundingClientRect();
     // le projet sélectionné sort de la colonne dans un calque à part
@@ -392,15 +381,14 @@
     document.body.appendChild(cover);
     col.style.transition = 'opacity .5s ease'; col.style.opacity = '0';
     if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
-    go(homePath + num + '/');
+    goPage(num);
     leaveHome(true);
-    setTimeout(function () { var pg = pageEl(); dbg('check 2s: page=' + pageNum() + ' pg=' + !!pg + ' hero=' + !!(pg && heroOf(pg)) + ' url=' + location.pathname); if (pageNum() !== num || !pg || !heroOf(pg)) { dbg('(pas de rechargement pendant le test)'); } }, 2000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement
+    setTimeout(function () { var pg = pageEl(); if (!pg || !heroOf(pg)) location.href = homePath + num + '/'; }, 3000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement   // sécurité : si la page ne s'est pas ouverte, on la charge directement
     // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
     var t0 = performance.now();
     (function waitHero() {
-      var page = pageNum() === num ? pageEl() : null, hero = page && heroOf(page);
+      var page = pageEl(), hero = page && heroOf(page);   // la page projet est affichée quand son grand visuel est là
       if (!hero && performance.now() - t0 < 2500) return requestAnimationFrame(waitHero);
-      dbg('hero=' + !!hero + ' page=' + pageNum() + ' url=' + location.pathname + ' wait=' + Math.round(performance.now() - t0) + 'ms');
       // position du hero à l'écran (la page Readymag est mise à l'échelle par zoom CSS)
       var pz = page ? (parseFloat(getComputedStyle(page).zoom) || zoom()) : zoom(), sw = page && page.closest('.content-scroll-wrapper');
       var r1 = hero ? { left: hero.offsetLeft * pz, top: hero.offsetTop * pz - (sw ? sw.scrollTop : 0), width: hero.offsetWidth * pz, height: hero.offsetHeight * pz }
@@ -446,7 +434,7 @@
   window.addEventListener('click', function (e) {
     if (pageNum() === 1) return;
     var w = e.target.closest && e.target.closest('.rmwidget');
-    if (w && /^\s*Selected/i.test(w.textContent || '')) { e.preventDefault(); e.stopPropagation(); go(homePath); }
+    if (w && /^\s*Selected/i.test(w.textContent || '')) { e.preventDefault(); e.stopPropagation(); goPage(1); }
   }, true);
   setInterval(function () { document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) { if (/^\s*Selected/i.test(w.textContent || '')) w.style.cursor = 'pointer'; }); }, 500);
   // surveille le changement de page
