@@ -404,11 +404,13 @@
         if (k < 1) return requestAnimationFrame(step);
         // fin : sans fondu, la vidéo qui vient de grandir est posée directement dans le bloc vidéo de la page
         // (même vidéo, même cadrage : on la garde, et la vidéo de la page reste cachée derrière)
-        if (hv && it.live) {
-          hv.parentNode.appendChild(it.live);
-          it.live.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block';
-          hv.style.visibility = 'hidden'; try { hv.pause(); } catch (e) {}
-          lent = { it: it, hv: hv };
+        hv = hv || (hero && hero.querySelector('video'));        // la vidéo de la page peut être créée pendant l'animation
+        if (it.live && hero && /\bvideo\b/.test(hero.className)) {
+          (hv ? hv.parentNode : hero).appendChild(it.live);
+          it.live.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;z-index:2';
+          var hideOwn = function () { hero.querySelectorAll('video').forEach(function (v) { if (v !== it.live) { v.style.visibility = 'hidden'; try { v.pause(); } catch (e) {} } }); };
+          hideOwn(); var ho = setInterval(hideOwn, 200); setTimeout(function () { clearInterval(ho); }, 4000);   // la vidéo de la page reste cachée derrière
+          lent = { it: it, hero: hero, stop: function () { clearInterval(ho); } };
           zoomEl.remove(); cover.remove(); busy = false;
         } else {                                                  // pas de vidéo dans la page : fondu court
           zoomEl.style.transition = 'opacity .25s ease'; zoomEl.style.opacity = '0';
@@ -431,7 +433,7 @@
     if (!lent) return;
     var l = lent; lent = null;
     if (l.it.live) { l.it.live.pause(); l.it.live.style.cssText = ''; l.it.el.appendChild(l.it.live); }
-    l.it.el.style.visibility = ''; l.hv.style.visibility = '';
+    l.stop(); l.it.el.style.visibility = ''; l.hero.querySelectorAll('video').forEach(function (v) { v.style.visibility = ''; });
   }
   function backHome() {                                       // retour sur l'accueil : la colonne réapparaît là où on l'avait laissée
     giveBack();
