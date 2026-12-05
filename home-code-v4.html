@@ -11,8 +11,6 @@
   /* Étape 3 : colonne de projets en défilement infini ; celui qui croise la barre s'agrandit et se lance */
   #fa-col { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
   /* apparition des projets : du centre vers le haut et le bas */
-  #fa-col .it { opacity: 0; transition: opacity .9s cubic-bezier(.25,.1,.25,1); }
-  #fa-col.on .it { opacity: 1; }
   #fa-col .it { position: absolute; left: 50%; top: 0; overflow: hidden; background: #111; pointer-events: auto; cursor: pointer;
     will-change: transform; transform-origin: 50% 50%; }
   #fa-col .it img, #fa-col .it video, #fa-col .it canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -46,6 +44,7 @@
   .fa-rise { overflow: hidden !important; }
   .fa-rise > * { transition: translate .7s cubic-bezier(.2, .7, .1, 1); }   /* « translate » se combine avec le zoom de Readymag */
   .fa-rise.fa-down > * { translate: 0 115%; transition: none; }
+  .fa-rise.fa-up > * { translate: 0 -115%; transition: translate .35s cubic-bezier(.5, 0, .75, 0); }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
@@ -137,11 +136,12 @@
      Les projets = les blocs (images, vidéos, formes) posés dans Readymag au centre de la page, dans l'ordre de haut en bas.
      Au scroll, ils défilent à l'infini ; celui qui passe sur la barre grandit et sa vidéo se lance. */
   var COL = { W: 147, GAP: 16, BIG: 2.03, REACH: 0.75, SMOOTH: 0.075, SNAP: 180,
-              STAGGER: 140,       // délai (ms) entre chaque « anneau » de projets à l'apparition
+              STAGGER: 140,
+              GROW_IN: 900,      // durée de l'apparition de chaque projet (ms)       // délai (ms) entre chaque « anneau » de projets à l'apparition
               DWELL: 2000,        // au bout de 2 s sur le même projet…
               GROW: 1.6,          // …il s'agrandit encore de 60 % (et pousse les autres)
               GROW_EASE: 0.035 };  // vitesse de cet agrandissement   // tailles en unités de la page Readymag (1024 de large)
-  var col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0, lastY0 = 0;
+  var revealT0 = 0, col = null, items = [], L = 0, pos = 0, target = 0, lastInput = 0, active = -1, activeSince = 0, lastY0 = 0;
   function zoom() { return innerWidth / 1024; }
   function sources() {
     var page = pageEl(); if (!page) return [];
@@ -216,8 +216,11 @@
     var top = Y0 - uScreen * z;                                        // haut du segment de a, à l'écran
     var place = function (i, segTop) {
       var it = items[i], w = COL.W * S[i] * z, hh = it.h0 * S[i] * z, y = segTop + G / 2 * z;
-      it.el.style.width = w + 'px'; it.el.style.height = hh + 'px';
-      it.el.style.transform = 'translate3d(' + (-w / 2) + 'px,' + y + 'px,0)';
+      var rv = revealT0 ? Math.max(0, Math.min(1, (now - revealT0 - (it.ring || 0) * COL.STAGGER) / COL.GROW_IN)) : 1;
+      rv = 1 - Math.pow(1 - rv, 3);                               // apparition : le projet grandit depuis son centre
+      var w2 = w * rv, h2 = hh * rv;
+      it.el.style.width = w2 + 'px'; it.el.style.height = h2 + 'px';
+      it.el.style.transform = 'translate3d(' + (-w2 / 2) + 'px,' + (y + (hh - h2) / 2) + 'px,0)';
       it.el.style.visibility = (y > innerHeight + 50 || y + hh < -50) ? 'hidden' : '';
       return (it.h0 * S[i] + G) * z;                                   // hauteur du segment à l'écran
     };
@@ -252,15 +255,12 @@
     document.documentElement.classList.add('fa-ready');              // tout est en place : on lève le masque de chargement
     var first = items[0]; pos = target = first.c;                     // le premier projet démarre sur la barre
     document.documentElement.classList.add('fa-col-on');
-    drawColumn();
+    revealT0 = performance.now(); drawColumn();
     var maxRing = 0;                                                   // chaque projet apparaît selon sa distance au centre
-    items.forEach(function (it) { it.el.style.transitionDelay = (it.ring * COL.STAGGER) + 'ms';
-      if (it.el.style.visibility !== 'hidden') maxRing = Math.max(maxRing, it.ring); });
-    requestAnimationFrame(function () { col.classList.add('on'); });
-    setTimeout(function () {
-      items.forEach(function (it) { it.el.style.transitionDelay = ''; });
-      showTopRight();                                                  // puis les boutons en haut à droite
-    }, maxRing * COL.STAGGER + 900);
+    items.forEach(function (it) { if (it.el.style.visibility !== 'hidden') maxRing = Math.max(maxRing, it.ring); });
+    col.classList.add('on');
+    setTimeout(function () { revealT0 = 0; }, (items.length + 2) * COL.STAGGER + COL.GROW_IN);
+    setTimeout(showTopRight, maxRing * COL.STAGGER + COL.GROW_IN);     // puis les textes du haut
     var onHome = function () { return homeOn && !busy; };
     window.addEventListener('wheel', function (e) { if (!homeOn) return; e.preventDefault(); if (onHome()) input(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
     var ty = null;
@@ -293,7 +293,16 @@
   function showRow(i) {
     if (!infoRows.length || i === shownRow) return; shownRow = i;
     if (!textsReady) return;                                     // les textes apparaissent après les images
-    infoRows.forEach(function (r, k) { r.els.forEach(function (e) { e.classList.toggle('fa-off', k !== i % infoRows.length); }); });
+    var inc = infoRows[i % infoRows.length].els;
+    infoRows.forEach(function (r, k) {                           // l'ancienne ligne sort par le haut…
+      if (k === i % infoRows.length) return;
+      r.els.forEach(function (e) {
+        if (e.classList.contains('fa-off')) return;
+        clearTimeout(e._riseT); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; }); e.classList.remove('fa-down'); e.classList.add('fa-rise', 'fa-up');
+        e._riseT = setTimeout(function () { e.style.transition = 'none'; e.classList.add('fa-off'); e.classList.remove('fa-rise', 'fa-up'); void e.offsetWidth; e.style.transition = ''; }, 380);
+      });
+    });
+    riseIn(inc.slice().sort(function (a, b) { return a.offsetLeft - b.offsetLeft; }), function (e) { e.classList.remove('fa-off', 'fa-up'); }, 50);   // …la nouvelle monte depuis le bas
   }
   var hideRows = setInterval(function () {                       // cachées tant que la colonne n'est pas affichée
     if (pageNum() !== 1 || infoRows.length) return;
@@ -315,18 +324,22 @@
   }
   // Apparition « par le bas » (comme le petit logo F-A) : chaque texte monte dans son cadre, de gauche à droite
   var RISE_STEP = 90;                                           // délai entre deux textes (ms)
-  function riseIn(els, show) {
+  function riseIn(els, show, step) {
+    step = step || RISE_STEP;
     els.forEach(function (e) {
+      clearTimeout(e._riseT);
       e.classList.add('fa-rise', 'fa-down');
       e.style.transition = 'none'; if (show) show(e);            // visible tout de suite… mais caché sous son cadre
     });
     void document.body.offsetWidth;
     els.forEach(function (e, k) {
       e.style.transition = '';
-      var kids = [].slice.call(e.children); kids.forEach(function (c) { c.style.transitionDelay = (k * RISE_STEP) + 'ms'; });
+      var kids = [].slice.call(e.children); kids.forEach(function (c) { c.style.transitionDelay = (k * step) + 'ms'; });
       requestAnimationFrame(function () { e.classList.remove('fa-down'); });
     });
-    setTimeout(function () { els.forEach(function (e) { e.classList.remove('fa-rise'); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; }); }); }, els.length * RISE_STEP + 900);
+    els.forEach(function (e) {
+      e._riseT = setTimeout(function () { e.classList.remove('fa-rise'); [].forEach.call(e.children, function (c) { c.style.transitionDelay = ''; }); }, els.length * step + 900);
+    });
   }
   if (pageNum() !== 1) document.documentElement.classList.add('fa-ready');
   setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 15000);   // sécurité si quelque chose ne charge pas
