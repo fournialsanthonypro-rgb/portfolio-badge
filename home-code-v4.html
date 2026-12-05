@@ -338,7 +338,13 @@
     if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;font:11px/1.35 monospace;background:#ff0;color:#000;padding:6px 8px;max-width:60vw;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(dbgEl); }
     if (!dbgT0) dbgT0 = performance.now();
     dbgEl.textContent += (dbgEl.textContent ? '\n' : '') + Math.round(performance.now() - dbgT0) + 'ms ' + msg;
+    try { sessionStorage.setItem('fa_dbg', dbgEl.textContent); } catch (e) {}
   }
+  try { var prevLog = sessionStorage.getItem('fa_dbg'); if (prevLog) setTimeout(function () { dbg('--- journal précédent ---\n' + prevLog); }, 1500); } catch (e) {}
+  window.addEventListener('click', function (e) {
+    var t = e.target, d = t && t.closest ? (t.closest('#fa-col .it') ? 'item' : (t.closest('.rmwidget') ? 'widget ' + (t.closest('.rmwidget').className.split(' ').slice(0, 3).join('.')) : t.tagName)) : '?';
+    dbg('click sur ' + d + ' | homeOn=' + homeOn + ' busy=' + busy + ' page=' + pageNum());
+  }, true);
   function go(path) {
     dbg('go ' + path + ' | from ' + location.pathname + ' | BB=' + !!(window.Backbone && Backbone.history) + ' started=' + (window.Backbone && Backbone.history && Backbone.history.started) + ' root=' + (window.Backbone && Backbone.history && Backbone.history.root));
     if (window.Backbone && Backbone.history && Backbone.history.started !== false) Backbone.history.navigate(path.replace(/^\//, ''), { trigger: true });
@@ -388,7 +394,7 @@
     if (bar) { bar.style.transition = 'opacity .5s ease'; bar.style.opacity = '0'; }
     go(homePath + num + '/');
     leaveHome(true);
-    setTimeout(function () { var pg = pageEl(); dbg('check 2s: page=' + pageNum() + ' pg=' + !!pg + ' hero=' + !!(pg && heroOf(pg)) + ' url=' + location.pathname); if (pageNum() !== num || !pg || !heroOf(pg)) { dbg('FALLBACK reload'); setTimeout(function () { location.href = homePath + num + '/'; }, 4000); } }, 2000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement
+    setTimeout(function () { var pg = pageEl(); dbg('check 2s: page=' + pageNum() + ' pg=' + !!pg + ' hero=' + !!(pg && heroOf(pg)) + ' url=' + location.pathname); if (pageNum() !== num || !pg || !heroOf(pg)) { dbg('(pas de rechargement pendant le test)'); } }, 2000);   // sécurité : si la page ne s'est pas ouverte, on la charge directement
     // on attend que la page projet soit en place, puis on agrandit le projet jusqu'à sa position dans la page
     var t0 = performance.now();
     (function waitHero() {
