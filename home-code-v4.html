@@ -496,12 +496,12 @@
       var tw = document.createTreeWalker(sel, NodeFilter.SHOW_TEXT), t; while ((t = tw.nextNode()) && !t.nodeValue.trim()) {}
       if (t) {
         var rg = document.createRange(); rg.setStart(t, 0); rg.setEnd(t, 1);
-        var rr = rg.getBoundingClientRect(), wr = sel.getBoundingClientRect();
-        var sc = Math.abs(wr.width - sel.offsetWidth) < 1 ? zoom() : 1;      // la page Readymag est zoomée : on remet à l'échelle si besoin
-        var c = getComputedStyle(t.parentNode), ctx = document.createElement('canvas').getContext('2d');
+        var rr = rg.getBoundingClientRect(), z = zoom();
+        var c = getComputedStyle(t.parentNode), ctx = document.createElement('canvas').getContext('2d'), fs = parseFloat(c.fontSize);
         ctx.font = c.fontStyle + ' ' + c.fontWeight + ' 100px ' + c.fontFamily;
-        var m = ctx.measureText('S'), fa = (m.fontBoundingBoxAscent || 80) / 100 * parseFloat(c.fontSize);
-        base = (rr.top + fa) * sc;
+        var m = ctx.measureText('S'), fa = (m.fontBoundingBoxAscent || 80) / 100 * fs, fd = (m.fontBoundingBoxDescent || 20) / 100 * fs;
+        // la page Readymag est zoomée : selon le navigateur, la mesure est déjà à l'échelle de l'écran ou non
+        base = rr.height > (fa + fd) * (1 + z) / 2 ? rr.top + fa * z : (rr.top + fa) * z;
       }
     }
     var W = (a.x1 - a.x0) * k, left = innerWidth / 2 - W / 2;
