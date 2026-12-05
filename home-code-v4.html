@@ -32,6 +32,17 @@
   #fa-veil.on { opacity: 1; }
   #badge-hint, #badge-load { color: #000 !important; }
   .rmwidget.widget-text-v3 a { color: inherit !important; }
+  /* petit logo F-A des pages projet : les trois morceaux montent l'un après l'autre */
+  #fa-mini { position: fixed; z-index: 1002; cursor: pointer; pointer-events: none; }
+  #fa-mini.on { pointer-events: auto; }
+  #fa-mini .p { position: absolute; overflow: hidden; display: block; }
+  #fa-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateY(115%);
+    transition: transform .7s cubic-bezier(.2, .7, .1, 1); }
+  #fa-mini svg path { fill: #000; }
+  #fa-mini.on svg { transform: translateY(0); }
+  #fa-mini .p:nth-child(2) svg { transition-delay: .08s; }
+  #fa-mini .p:nth-child(3) svg { transition-delay: .16s; }
+  #fa-mini:not(.on) svg { transition-delay: 0s; transition-duration: .35s; }
   .fa-sel { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_canvas.min.js"></script>
@@ -453,18 +464,71 @@
     var a = items[active]; if (a && a.live) attachLive(a);
     activeSince = performance.now();
   }
-  // « Selected » sur une page projet = retour à l'accueil
-  window.addEventListener('click', function (e) {
-    if (pageNum() === 1) return;
-    var w = e.target.closest && e.target.closest('.rmwidget');
-    if (w && /^\s*Selected/i.test(w.textContent || '')) { e.preventDefault(); e.stopPropagation(); goPage(1); }
-  }, true);
-  setInterval(function () { document.querySelectorAll('.rmwidget.widget-text-v3').forEach(function (w) { if (/^\s*Selected/i.test(w.textContent || '')) w.style.cursor = 'pointer'; }); }, 500);
+  /* ---------- Petit logo F-A en haut des pages projet : clic = retour à l'accueil ---------- */
+  var mini = null;
+  function miniLogo() {
+    if (mini) return mini;
+    mini = document.createElement('div'); mini.id = 'fa-mini';
+    var html = '';
+    ['F', 'D', 'A'].forEach(function (k) {
+      html += '<span class="p"><svg><path fill-rule="evenodd" transform="translate(' + PARTS[k].x + ' ' + PARTS[k].y + ')" d="' + PARTS[k].d + '"/></svg></span>';
+    });
+    mini.innerHTML = html;
+    document.body.appendChild(mini);
+    // chaque morceau (F, tiret, A) dans son propre cadre, à la bonne place
+    var NSsvg = mini.querySelectorAll('svg'), boxes = [], all = null;
+    NSsvg.forEach(function (svg) {
+      var b = svg.firstChild.getBBox(), p = svg.firstChild.transform.baseVal.consolidate().matrix;
+      var r = { x0: b.x + p.e, y0: b.y + p.f, x1: b.x + b.width + p.e, y1: b.y + b.height + p.f }; boxes.push(r);
+      all = all ? { x0: Math.min(all.x0, r.x0), y0: Math.min(all.y0, r.y0), x1: Math.max(all.x1, r.x1), y1: Math.max(all.y1, r.y1) } : Object.assign({}, r);
+    });
+    mini._boxes = boxes; mini._all = all;
+    mini.addEventListener('click', function () { if (!busy && pageNum() !== 1) { hideMini(); goPage(1); } });
+    return mini;
+  }
+  function placeMini() {
+    if (!mini || !mini._all) return;
+    var cap = capPx() || 9, a = mini._all, letterH = mini._boxes[0].y1 - mini._boxes[0].y0, k = cap / letterH;
+    // ligne de base = celle du texte « Selected » de la page
+    var base = 14 * zoom() + cap * 1.6;
+    var sel = [].find.call(document.querySelectorAll('article.page.center-page .rmwidget.widget-text-v3'), function (w) { return /^\s*Selected/i.test(w.textContent || ''); });
+    if (sel) {
+      var t = document.createTreeWalker(sel, NodeFilter.SHOW_TEXT).nextNode();
+      if (t) {
+        var rg = document.createRange(); rg.setStart(t, 0); rg.setEnd(t, 1);
+        var rr = rg.getBoundingClientRect(), wr = sel.getBoundingClientRect();
+        var sc = Math.abs(wr.width - sel.offsetWidth) < 1 ? zoom() : 1;      // la page Readymag est zoomée : on remet à l'échelle si besoin
+        var c = getComputedStyle(t.parentNode), ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = c.fontStyle + ' ' + c.fontWeight + ' 100px ' + c.fontFamily;
+        var m = ctx.measureText('S'), fa = (m.fontBoundingBoxAscent || 80) / 100 * parseFloat(c.fontSize);
+        base = (rr.top + fa) * sc;
+      }
+    }
+    var W = (a.x1 - a.x0) * k, left = innerWidth / 2 - W / 2;
+    mini.style.left = left + 'px'; mini.style.top = (base - (a.y1 - a.y0) * k) + 'px';
+    mini.style.width = W + 'px'; mini.style.height = (a.y1 - a.y0) * k + 'px';
+    mini.querySelectorAll('.p').forEach(function (sp, i) {
+      var b = mini._boxes[i], pad = 2;
+      sp.style.left = ((b.x0 - a.x0) * k - pad) + 'px'; sp.style.top = ((b.y0 - a.y0) * k - pad) + 'px';
+      sp.style.width = ((b.x1 - b.x0) * k + 2 * pad) + 'px'; sp.style.height = ((b.y1 - b.y0) * k + 2 * pad) + 'px';
+      var svg = sp.firstChild; svg.setAttribute('viewBox', (b.x0 - pad / k) + ' ' + (b.y0 - pad / k) + ' ' + (b.x1 - b.x0 + 2 * pad / k) + ' ' + (b.y1 - b.y0 + 2 * pad / k));
+    });
+  }
+  function showMini() {
+    miniLogo(); placeMini();
+    mini.classList.remove('on'); void mini.offsetWidth;
+    requestAnimationFrame(function () { mini.classList.add('on'); });
+  }
+  function hideMini() { if (mini) mini.classList.remove('on'); }
+  window.addEventListener('resize', function () { if (mini && mini.classList.contains('on')) placeMini(); });
+
   // surveille le changement de page
   var lastPage = pageNum();
   setInterval(function () {
     var n = pageNum(); if (n === lastPage) return; lastPage = n;
+    if (n !== 1) setTimeout(function () { if (pageNum() !== 1) showMini(); }, busy ? T_OPEN + 300 : 400);
     if (n === 1) {
+      hideMini();
       if (col) backHome();
       else {                                                   // arrivé sur une page projet, puis accueil : on saute l'intro
         box.style.display = ''; box.firstChild.style.visibility = 'hidden';
@@ -478,6 +542,8 @@
       }
     } else if (homeOn) leaveHome(false);
   }, 120);
+
+  if (pageNum() !== 1) setTimeout(function () { if (pageNum() !== 1) showMini(); }, 1200);
 
   // visible seulement sur l'accueil
   setInterval(function () { box.style.display = pageNum() === 1 ? '' : 'none'; }, 300);
