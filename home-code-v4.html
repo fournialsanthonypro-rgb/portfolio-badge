@@ -397,6 +397,7 @@
       var r1 = hero ? { left: hero.offsetLeft * pz, top: hero.offsetTop * pz - (sw ? sw.scrollTop : 0), width: hero.offsetWidth * pz, height: hero.offsetHeight * pz }
                     : { left: 0, top: innerHeight * .25, width: innerWidth, height: innerWidth * .57 };
       var hv = hero && hero.querySelector('video');
+      if (hero) hero.style.opacity = '0';                      // le bloc de la page reste caché pendant l'agrandissement (sinon on le voit en gris sous le fondu)
       var a0 = performance.now();
       (function step(now) {
         var k = easeIO(Math.min(1, (now - a0) / T_OPEN));
@@ -415,6 +416,7 @@
           var hideOwn = function () { hero.querySelectorAll('video').forEach(function (v) { if (v !== it.live) { v.style.visibility = 'hidden'; try { v.pause(); } catch (e) {} } }); };
           hideOwn(); var ho = setInterval(hideOwn, 200); setTimeout(function () { clearInterval(ho); }, 4000);   // la vidéo de la page reste cachée derrière
           lent = { it: it, hero: hero, stop: function () { clearInterval(ho); } };
+          hero.style.opacity = '';
           zoomEl.remove(); cover.remove(); busy = false;
         } else {                                                  // pas de vidéo dans la page : fondu court
           zoomEl.style.transition = 'opacity .25s ease'; zoomEl.style.opacity = '0';
@@ -422,6 +424,7 @@
             if (it.live) { it.live.pause(); it.el.appendChild(it.live); }
             zoomEl.remove(); cover.remove(); it.el.style.visibility = ''; busy = false;
           }, 260);
+          if (hero) { hero.style.transition = 'opacity .25s ease'; hero.style.opacity = ''; }
         }
       })(a0);
     })();
