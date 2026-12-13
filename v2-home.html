@@ -1,0 +1,87 @@
+<style>
+  /* Survol de « Featured work » / « Archives » : le petit cercle se remplit */
+  .fa-dot svg > ellipse { transition: fill .25s ease; }
+  .fa-dot.fa-fill svg > ellipse { fill: #000 !important; }
+  /* Liste des projets en bas à gauche */
+  .fa-item { cursor: pointer; }
+  .fa-item span { transition: color .3s ease; }
+  .fa-item.fa-on span { color: rgba(0, 0, 0, 1) !important; }
+  .fa-item.fa-dim span { color: var(--fa-dim) !important; }
+  .fa-cursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1); will-change: transform; }
+  .fa-media { transition: opacity .25s ease; }
+  .fa-media.fa-hidden { opacity: 0 !important; pointer-events: none; }
+</style>
+<script>
+(function () {
+  /* Projet → visuel (data-id du bloc image / vidéo dans Readymag).
+     Pour un nouveau projet : ajouter une ligne « 'nom du projet en minuscules': 'identifiant du bloc' ». */
+  var MEDIA = {
+    'buje': '6b1edabd3b113606909f9261',                   // BUJE.mp4
+    'already there': '6b1edabda202fd5e19438c6c',          // MANIFESTEV2_JR.mov
+    'olympique de marseille': '6b1edabe7059b39c395efba2', // image
+    'région sud': '6b1edabda202fd5e19438c6f',             // SOFT2024.mov
+    'merde magazine': '6b1edabe6d0b31d620c5ddc3',         // image
+    "jimmy's immobilier": '6b1edabebab31230e9d4e094'      // JIMMYS.mp4
+  };
+
+  function page() { return document.querySelector('article.page.center-page .page-content-container') || document.querySelector('.page-content-container'); }
+  function txt(w) { return (w.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function alphaOf(w) { var s = w.querySelector('span'); if (!s) return 1; var m = getComputedStyle(s).color.match(/rgba?\(([^)]+)\)/); if (!m) return 1; var p = m[1].split(','); return p.length > 3 ? parseFloat(p[3]) : 1; }
+  var done = null;
+
+  function setup() {
+    var pg = page(); if (!pg || pg === done) return;
+    var texts = [].slice.call(pg.querySelectorAll('.rmwidget.widget-text-v3')).filter(function (w) { return w.offsetWidth; });
+    var shapes = [].slice.call(pg.querySelectorAll('.rmwidget.widget-shape')).filter(function (w) { return w.offsetWidth && w.offsetWidth < 20; });
+    var mid = function (w) { return w.offsetTop + w.offsetHeight / 2; };
+
+    // 1. Featured work / Archives : le cercle à gauche du texte se remplit au survol
+    texts.forEach(function (t) {
+      if (!/^(featured work|archives)/i.test(txt(t))) return;
+      var dot = shapes.filter(function (s) { return Math.abs(mid(s) - mid(t)) < 8 && s.offsetLeft < t.offsetLeft && t.offsetLeft - s.offsetLeft < 30; })[0];
+      if (!dot) return;
+      dot.classList.add('fa-dot');
+      t.style.cursor = 'pointer';
+      t.addEventListener('mouseenter', function () { dot.classList.add('fa-fill'); });
+      t.addEventListener('mouseleave', function () { dot.classList.remove('fa-fill'); });
+    });
+
+    // 2. Projets en bas à gauche : le cercle glisse vers le projet survolé, son texte passe à 100 % et son visuel s'affiche
+    var items = texts.filter(function (t) { return MEDIA[txt(t).toLowerCase()]; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
+    if (!items.length) { done = pg; return; }
+    var cursor = shapes.filter(function (s) { return s.offsetLeft < items[0].offsetLeft && s.offsetTop > items[0].offsetTop - 10 && s.offsetTop < items[items.length - 1].offsetTop + 20; })[0];
+    var media = {}, allMedia = [];
+    Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) { media[k] = m; allMedia.push(m); m.classList.add('fa-media'); } });
+    // le projet affiché au départ = celui dont le texte est le plus foncé dans Readymag
+    var start = items.reduce(function (a, b) { return alphaOf(b) > alphaOf(a) + .05 ? b : a; }, items[0]);
+    var dim = items.filter(function (t) { return t !== start; })[0];
+    if (dim) { var c = getComputedStyle(dim.querySelector('span') || dim).color; pg.style.setProperty('--fa-dim', c); document.documentElement.style.setProperty('--fa-dim', c); }
+    var base = cursor ? mid(cursor) : 0, z = function () { var r = cursor && cursor.getBoundingClientRect(); return r && cursor.offsetHeight ? r.height / cursor.offsetHeight : 1; };
+    if (cursor) cursor.classList.add('fa-cursor');
+
+    function select(t) {
+      items.forEach(function (i) { i.classList.toggle('fa-on', i === t); i.classList.toggle('fa-dim', i !== t); });
+      if (cursor) cursor.style.transform = 'translateY(' + (mid(t) - base) + 'px)';   // en unités de page : la page Readymag s'occupe du zoom
+      var k = txt(t).toLowerCase(), show = media[k];
+      allMedia.forEach(function (m) {
+        var on = m === show;
+        m.classList.toggle('fa-hidden', !on);
+        m.style.zIndex = on ? 400 : '';
+        var v = m.querySelector('video'); if (v) { if (on) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
+      });
+    }
+    items.forEach(function (t) {
+      t.classList.add('fa-item');
+      t.addEventListener('mouseenter', function () { select(t); });
+    });
+    select(start);
+    done = pg;
+  }
+  // Readymag affiche les pages après le chargement : on prépare dès que les blocs sont là
+  var tries = 0, iv = setInterval(function () {
+    var pg = page();
+    if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
+    if (++tries > 600) clearInterval(iv);
+  }, 100);
+})();
+</script>
