@@ -48,7 +48,7 @@
 
     // 2. Projets en bas à gauche : le cercle glisse vers le projet survolé, son texte passe à 100 % et son visuel s'affiche
     var items = texts.filter(function (t) { return MEDIA[txt(t).toLowerCase()]; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
-    if (!items.length) { done = pg; return; }
+    if (items.length < 3) { done = pg; return; }                // seulement la page d'accueil (la liste des projets)
     var cursor = shapes.filter(function (s) { return s.offsetLeft < items[0].offsetLeft && s.offsetTop > items[0].offsetTop - 10 && s.offsetTop < items[items.length - 1].offsetTop + 20; })[0];
     var media = {};
     Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
