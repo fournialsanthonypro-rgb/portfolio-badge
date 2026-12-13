@@ -101,6 +101,23 @@
       m.addEventListener('click', function () { if (current) { var n = PAGES[txt(current).toLowerCase()]; if (n) goPage(n); } }, true);
     });
     select(start);
+
+    // Défilement automatique : un projet toutes les 7 s (comme sur l'ancien site).
+    // Survol de la liste ou du visuel = pause ; en sortant, le défilement reprend depuis le projet survolé.
+    var DELAY = 7000, timer = null, paused = false;
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (paused || !pg.isConnected || page() !== pg) return schedule();   // en pause, ou on est sur une autre page
+        var i = items.indexOf(current); select(items[(i + 1) % items.length]); schedule();
+      }, DELAY);
+    }
+    var zone = items.concat(allMedia);
+    zone.forEach(function (el) {
+      el.addEventListener('mouseenter', function () { paused = true; clearTimeout(timer); });
+      el.addEventListener('mouseleave', function () { paused = false; schedule(); });
+    });
+    schedule();
     done = pg;
   }
   // Readymag affiche les pages après le chargement : on prépare dès que les blocs sont là
