@@ -27,6 +27,19 @@
     "jimmy's immobilier": '6b1edabebab31230e9d4e094'      // JIMMYS.mp4
   };
 
+  /* Projet → numéro de sa page dans Readymag (l'ordre des pages dans le panneau Pages) */
+  var PAGES = {
+    'buje': 2, 'already there': 3, 'olympique de marseille': 4, 'région sud': 5,
+    'hors-cadre magazine': 6, 'merde magazine': 7, "jimmy's immobilier": 8
+  };
+  function goPage(num) {
+    var vr = window.RM && RM.viewerRouter && RM.viewerRouter.mag && RM.viewerRouter.mag.router;
+    if (vr && vr.go) { vr.go(num, { isPageNum: true }); return; }            // site publié
+    var base = location.pathname.replace(/\/?$/, '/').replace(/\/\d{1,5}\/$/, '/');
+    if (window.Backbone && Backbone.history) Backbone.history.navigate((base + num + '/').replace(/^\//, ''), { trigger: true });   // preview
+    else location.href = base + num + '/';
+  }
+
   function page() { return document.querySelector('article.page.center-page .page-content-container') || document.querySelector('.page-content-container'); }
   function txt(w) { return (w.textContent || '').replace(/\s+/g, ' ').trim(); }
   function alphaOf(w) { var s = w.querySelector('span'); if (!s) return 1; var m = getComputedStyle(s).color.match(/rgba?\(([^)]+)\)/); if (!m) return 1; var p = m[1].split(','); return p.length > 3 ? parseFloat(p[3]) : 1; }
@@ -66,6 +79,7 @@
     if (cursor) cursor.classList.add('fa-cursor');
 
     function select(t) {
+      current = t;
       items.forEach(function (i) { i.classList.toggle('fa-on', i === t); i.classList.toggle('fa-dim', i !== t); });
       if (cursor) cursor.style.transform = 'translateY(' + (mid(t) - base) + 'px)';   // en unités de page : la page Readymag s'occupe du zoom
       var k = txt(t).toLowerCase(), show = media[k];
@@ -76,9 +90,15 @@
         var v = m.querySelector('video'); if (v) { if (on) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
       });
     }
+    var current = null;
     items.forEach(function (t) {
       t.classList.add('fa-item');
       t.addEventListener('mouseenter', function () { select(t); });
+      t.addEventListener('click', function () { var n = PAGES[txt(t).toLowerCase()]; if (n) goPage(n); });   // clic = page du projet
+    });
+    allMedia.forEach(function (m) {                               // clic sur le visuel affiché = page du projet sélectionné
+      m.style.cursor = 'pointer';
+      m.addEventListener('click', function () { if (current) { var n = PAGES[txt(current).toLowerCase()]; if (n) goPage(n); } }, true);
     });
     select(start);
     done = pg;
