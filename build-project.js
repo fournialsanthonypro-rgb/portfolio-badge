@@ -105,8 +105,13 @@ window.__buildProject = async function (conf) {
   await new Promise(r => setTimeout(r, 1500));
   if (media.length) { ws.pasteBlocks({ blocks: media, mag_num_id: 6686376 }); await new Promise(r => setTimeout(r, 2500)); }
   page.save({ height: Math.round(lastBottom + 98 + 15 + 20) }, { patch: true });
-  await new Promise(r => setTimeout(r, 1000));
-  const added = ws.blocks.map(b => b.model).filter(m => !before.has(m.id));
+  await new Promise(r => setTimeout(r, 3000));
+  // Readymag décale parfois des blocs collés : on remet chaque texte à sa place prévue
+  const txt = o => (o.blocks || []).map(b => b.text).join('|');
+  let added = ws.blocks.map(b => b.model).filter(m => !before.has(m.id));
+  out.forEach(o => { const m = added.find(m => m.get('type') === o.type && txt(m.attributes) === txt(o) && m.get('x') === o.x); if (m && m.get('y') !== o.y) m.save({ y: o.y }, { patch: true }); });
+  await new Promise(r => setTimeout(r, 800));
+  added = ws.blocks.map(b => b.model).filter(m => !before.has(m.id));
   return { added: added.length, expected: out.length + 1 + media.length, heroTop, creditLines: roles.length, height: Math.round(lastBottom + 133),
     list: added.map(m => m.get('type') + '@' + Math.round(m.get('x')) + ',' + Math.round(m.get('y')) + ' ' + Math.round(m.get('w')) + 'x' + Math.round(m.get('h'))).join(' | ') };
 };
