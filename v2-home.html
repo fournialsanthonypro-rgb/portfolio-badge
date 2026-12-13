@@ -1,4 +1,7 @@
 <style>
+  /* Logo en haut à droite (image fixe) : en négatif quand il passe sur les images */
+  .above-pages-container .widget-picture { mix-blend-mode: difference; }
+  .above-pages-container .widget-picture svg, .above-pages-container .widget-picture img { filter: invert(1); }
   /* Survol de « Featured work » / « Archives » : le petit cercle se remplit */
   .fa-dot svg > ellipse { transition: fill .25s ease; }
   .fa-dot.fa-fill svg > ellipse { fill: #000 !important; }
