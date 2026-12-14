@@ -172,7 +172,7 @@
       w.style.webkitMaskImage = w.style.maskImage = fade;
     });
     // tout ce qui est sous le « + » (page + blocs fixes de cette page, ex. la description)
-    var fixed = pg.parentNode ? [].slice.call(pg.parentNode.querySelectorAll('.fixed-position-container .rmwidget')) : [];
+    var art = pg.closest('article'), fixed = art ? [].slice.call(art.querySelectorAll('.fixed-position-container .rmwidget')) : [];
     var below = [].slice.call(pg.querySelectorAll('.rmwidget')).concat(fixed).filter(function (w) {
       return credits.indexOf(w) < 0 && num(w, 'top') >= pTop - 0.5;
     });
