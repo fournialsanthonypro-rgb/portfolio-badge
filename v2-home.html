@@ -7,7 +7,10 @@
   .above-pages-container .widget-picture svg, .above-pages-container .widget-picture img { filter: invert(1); }
   /* Survol de « Featured work » / « Archives » : le petit cercle se remplit */
   .fa-dot svg > ellipse { transition: fill .25s ease; }
-  .fa-dot.fa-fill svg > ellipse { fill: #000 !important; }
+  .fa-dot.fa-fill svg > ellipse, .fa-dot.fa-sel svg > ellipse { fill: #000 !important; }
+  /* Featured work décoché (accueil) : visuels, liste des projets et curseur masqués */
+  html.fa-feat-anim .fa-media, html.fa-feat-anim .fa-item, html.fa-feat-anim .fa-cursor { transition: opacity .45s ease, transform .45s cubic-bezier(.65, 0, .25, 1) !important; }
+  html.fa-feat-off .fa-media, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
   .fa-item span { transition: color .3s ease; }
@@ -54,20 +57,12 @@
     var shapes = [].slice.call(pg.querySelectorAll('.rmwidget.widget-shape')).filter(function (w) { return w.offsetWidth && w.offsetWidth < 20; });
     var mid = function (w) { return w.offsetTop + w.offsetHeight / 2; };
 
-    // 1. Featured work / Archives : le cercle à gauche du texte se remplit au survol
-    texts.forEach(function (t) {
-      if (!/^(featured work|archives)/i.test(txt(t))) return;
-      var dot = shapes.filter(function (s) { return Math.abs(mid(s) - mid(t)) < 8 && s.offsetLeft < t.offsetLeft && t.offsetLeft - s.offsetLeft < 30; })[0];
-      if (!dot) return;
-      dot.classList.add('fa-dot');
-      t.style.cursor = 'pointer';
-      t.addEventListener('mouseenter', function () { dot.classList.add('fa-fill'); });
-      t.addEventListener('mouseleave', function () { dot.classList.remove('fa-fill'); });
-    });
+    initNav();
 
     // 2. Projets en bas à gauche : le cercle glisse vers le projet survolé, son texte passe à 100 % et son visuel s'affiche
     var items = texts.filter(function (t) { return MEDIA[txt(t).toLowerCase()]; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
     if (items.length < 3) { done = pg; return; }                // seulement la page d'accueil (la liste des projets)
+    homePg = pg;
     var cursor = shapes.filter(function (s) { return s.offsetLeft < items[0].offsetLeft && s.offsetTop > items[0].offsetTop - 10 && s.offsetTop < items[items.length - 1].offsetTop + 20; })[0];
     var media = {};
     Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
@@ -111,7 +106,7 @@
     function schedule() {
       clearTimeout(timer);
       timer = setTimeout(function () {
-        if (paused || !pg.isConnected || page() !== pg) return schedule();   // en pause, ou on est sur une autre page
+        if (paused || !featured || !pg.isConnected || page() !== pg) return schedule();   // en pause, décoché, ou autre page
         var i = items.indexOf(current); select(items[(i + 1) % items.length]); schedule();
       }, DELAY);
     }
@@ -123,11 +118,44 @@
     schedule();
     done = pg;
   }
-  // Readymag affiche les pages après le chargement : on prépare dès que les blocs sont là
-  var tries = 0, iv = setInterval(function () {
+  // Featured work / Archives (blocs globaux, au-dessus des pages) :
+  // survol = cercle rempli ; sur l'accueil, Featured work est coché à l'arrivée et pilote l'affichage des projets.
+  var homePg = null, featured = true, archives = false, nav = null, lastPg = null;
+  function initNav() {
+    if (nav) return;
+    var all = [].slice.call(document.querySelectorAll('.rmwidget'));
+    var texts = all.filter(function (w) { return /widget-text/.test(w.className) && w.getBoundingClientRect().width; });
+    var shapes = all.filter(function (w) { return /widget-shape/.test(w.className) && w.getBoundingClientRect().width && w.getBoundingClientRect().width < 30; });
+    var near = function (t) {
+      var r = t.getBoundingClientRect();
+      return shapes.filter(function (s) { var q = s.getBoundingClientRect(); return Math.abs((q.top + q.bottom) / 2 - (r.top + r.bottom) / 2) < 10 && q.right <= r.left + 2 && r.left - q.right < 40; })[0];
+    };
+    var feat = texts.filter(function (t) { return /^featured work/i.test(txt(t)) && near(t); })[0];
+    var arch = texts.filter(function (t) { return /^archives/i.test(txt(t)) && near(t); })[0];
+    if (!feat || !arch) return;
+    nav = { feat: feat, arch: arch, fd: near(feat), ad: near(arch) };
+    [[feat, nav.fd], [arch, nav.ad]].forEach(function (p) {
+      p[1].classList.add('fa-dot'); p[0].style.cursor = 'pointer';
+      p[0].addEventListener('mouseenter', function () { p[1].classList.add('fa-fill'); });
+      p[0].addEventListener('mouseleave', function () { p[1].classList.remove('fa-fill'); });
+    });
+    feat.addEventListener('click', function () { if (page() !== homePg) return; featured = !featured; if (featured) archives = false; apply(true); });
+    arch.addEventListener('click', function () { if (page() !== homePg) return; archives = !archives; if (archives) featured = false; apply(true); });
+  }
+  function apply(anim) {
+    var home = homePg && page() === homePg, root = document.documentElement;
+    if (anim) { root.classList.add('fa-feat-anim'); clearTimeout(apply.t); apply.t = setTimeout(function () { root.classList.remove('fa-feat-anim'); }, 600); }
+    root.classList.toggle('fa-feat-off', !!home && !featured);
+    if (nav) { nav.fd.classList.toggle('fa-sel', !!home && featured); nav.ad.classList.toggle('fa-sel', !!home && archives); }
+  }
+  // Readymag affiche les pages après le chargement : on prépare dès que les blocs sont là,
+  // et à chaque arrivée sur l'accueil on repart avec Featured work coché.
+  setInterval(function () {
     var pg = page();
     if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
-    if (++tries > 600) clearInterval(iv);
+    if (!nav) { try { initNav(); } catch (e) {} }
+    if (pg !== lastPg) { lastPg = pg; if (pg && pg === homePg) { featured = true; archives = false; } apply(false); }
+    else if (pg === homePg && nav && !nav.fd.classList.contains('fa-sel') === featured) apply(false);
   }, 100);
 })();
 </script>
