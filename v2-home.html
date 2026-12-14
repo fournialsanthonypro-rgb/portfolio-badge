@@ -276,6 +276,11 @@
       mod.then(function (m) { m.closeInfo(); });
     }
   }, true);
+  // main de clic au survol de « Info »
+  var st = document.createElement('style'); st.textContent = '.fa-info-link, .fa-info-link * { cursor: pointer !important; }'; document.head.appendChild(st);
+  setInterval(function () {
+    [].forEach.call(document.querySelectorAll('.rmwidget:not(.fa-info-link)'), function (w) { if (isInfo(w)) w.classList.add('fa-info-link'); });
+  }, 500);
   window.addEventListener('pointerover', function (e) {      // préparation au survol : ouverture instantanée
     if (isInfo(widget(e.target))) load().then(function (m) { m.preload(); });
   }, true);
