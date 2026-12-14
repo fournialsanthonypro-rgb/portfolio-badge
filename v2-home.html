@@ -10,7 +10,7 @@
   .fa-dot.fa-fill svg > ellipse, .fa-dot.fa-sel svg > ellipse { fill: #000 !important; }
   /* Featured work décoché (accueil) : visuels, liste des projets et curseur masqués */
   html.fa-feat-anim .fa-media, html.fa-feat-anim .fa-item, html.fa-feat-anim .fa-cursor, html.fa-feat-anim .fa-aitem, html.fa-feat-anim .fa-acursor { transition: opacity .45s ease, transform .45s cubic-bezier(.65, 0, .25, 1) !important; }
-  /* Archives : liste à droite (blocs texte éditables dans Readymag), visible seulement quand Archives est coché */
+  /* Archives : liste en bas à gauche (blocs texte éditables dans Readymag), visible seulement quand Archives est coché */
   .fa-aitem, .fa-acursor { opacity: 0 !important; pointer-events: none !important; }
   html.fa-arch-on .fa-aitem, html.fa-arch-on .fa-acursor { opacity: 1 !important; pointer-events: auto !important; }
   .fa-acursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1), opacity .45s ease; will-change: transform; }
@@ -68,10 +68,10 @@
     if (items.length < 3) { done = pg; return; }                // seulement la page d'accueil (la liste des projets)
     homePg = pg;
 
-    // 3. Archives : liste de noms à droite (textes de la page à droite, hors projets) + son propre curseur
-    var aItems = texts.filter(function (t) { return !MEDIA[txt(t).toLowerCase()] && t.offsetLeft > 600 && t.offsetTop > 150; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
+    // 3. Archives : liste de noms en bas à gauche, à la place des projets (autres textes de la colonne de gauche) + son propre curseur
+    var aItems = texts.filter(function (t) { return !MEDIA[txt(t).toLowerCase()] && t.offsetLeft < 200 && t.offsetTop > 150; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
     if (aItems.length) {
-      var aCursor = shapes.filter(function (s) { return s.offsetLeft > aItems[0].offsetLeft && s.offsetTop > aItems[0].offsetTop - 10 && s.offsetTop < aItems[aItems.length - 1].offsetTop + 20; })[0];
+      var aCursor = shapes.filter(function (s) { return s !== cursor && s.offsetLeft < aItems[0].offsetLeft && s.offsetTop > aItems[0].offsetTop - 10 && s.offsetTop < aItems[aItems.length - 1].offsetTop + 20; })[0];
       var aBase = aCursor ? mid(aCursor) : 0;
       aItems.forEach(function (t) { t.classList.add('fa-aitem'); });
       if (aCursor) aCursor.classList.add('fa-acursor');
