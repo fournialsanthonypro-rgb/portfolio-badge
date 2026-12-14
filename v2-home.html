@@ -156,9 +156,11 @@
     // hauteur réelle du texte (dernière ligne non vide), en unités de page
     var full = 0;
     credits.forEach(function (w) {
-      var r = w.getBoundingClientRect(), k = r.height / (w.offsetHeight || 1) || 1;
       [].slice.call(w.querySelectorAll('.text-viewer > *')).forEach(function (p) {
-        if (p.textContent.trim()) full = Math.max(full, (p.getBoundingClientRect().bottom - r.top) / k + num(w, 'top') - top);
+        if (!p.textContent.trim()) return;
+        var y = p.offsetHeight, n = p;   // position en unités de page (indépendant du zoom)
+        while (n && n !== w) { y += n.offsetTop; n = n.offsetParent; }
+        full = Math.max(full, y + num(w, 'top') - top);
       });
     });
     var delta = Math.max(0, full - clipH);
