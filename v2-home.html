@@ -140,7 +140,7 @@
   }
   // Featured work / Archives (blocs globaux, au-dessus des pages) :
   // survol = cercle rempli ; sur l'accueil, Featured work est coché à l'arrivée et pilote l'affichage des projets.
-  var homePg = null, featured = true, archives = false, nav = null, lastPg = null, archCtl = null;
+  var homePg = null, featured = true, archives = false, nav = null, lastPg = null, archCtl = null, pendingMode = null;
   function initNav() {
     if (nav) return;
     var all = [].slice.call(document.querySelectorAll('.rmwidget'));
@@ -159,9 +159,21 @@
       p[0].addEventListener('mouseenter', function () { p[1].classList.add('fa-fill'); });
       p[0].addEventListener('mouseleave', function () { p[1].classList.remove('fa-fill'); });
     });
-    // l'un ou l'autre : cliquer sur celui qui est déjà coché ne fait rien
-    feat.addEventListener('click', function () { if (page() !== homePg || featured) return; featured = true; archives = false; apply(true); });
-    arch.addEventListener('click', function () { if (page() !== homePg || archives) return; archives = true; featured = false; if (archCtl) archCtl.reset(); apply(true); });
+    // l'un ou l'autre : depuis n'importe quelle page (ou la page Info), on revient à l'accueil dans ce mode ;
+    // sur l'accueil, cliquer sur celui qui est déjà coché ne fait rien
+    feat.addEventListener('click', function () { goMode('feat'); });
+    arch.addEventListener('click', function () { goMode('arch'); });
+  }
+  function setMode(m) {
+    featured = m !== 'arch'; archives = m === 'arch';
+    if (archives && archCtl) archCtl.reset();
+  }
+  function goMode(m) {
+    if (window.__faInfoMod) window.__faInfoMod.then(function (i) { i.closeInfo(); });   // sort de la page Info
+    if (homePg && page() === homePg) {
+      if ((m === 'feat' && featured) || (m === 'arch' && archives)) return;
+      setMode(m); apply(true);
+    } else { pendingMode = m; goPage(1); }
   }
   function apply(anim) {
     var home = homePg && page() === homePg, root = document.documentElement;
@@ -176,7 +188,7 @@
     var pg = page();
     if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
     if (!nav) { try { initNav(); } catch (e) {} }
-    if (pg !== lastPg) { lastPg = pg; if (pg && pg === homePg) { featured = true; archives = false; } apply(false); }
+    if (pg !== lastPg) { lastPg = pg; if (pg && pg === homePg) { setMode(pendingMode || 'feat'); pendingMode = null; } apply(false); }
     else if (pg === homePg && nav && !nav.fd.classList.contains('fa-sel') === featured) apply(false);
   }, 100);
 })();
@@ -252,11 +264,11 @@
 
 <script>
 /* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
-   Le module (Three.js inclus) n'est chargé qu'au survol / clic. Retour : clic sur le charm FA, sur « Back to home / project » (en bas à gauche), Échap ou le logo. */
+   Le module (Three.js inclus) n'est chargé qu'au survol / clic. Retour : re-clic sur Info, clic sur le charm FA, sur « Back to home / project », Featured work / Archives, Échap ou le logo. */
 (function () {
   var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@32901247f6f237424629feb0055f6359084ba323/info/';
   var mod = null;
-  function load() { return mod || (mod = import(BASE + 'info.js')); }
+  function load() { return mod || (window.__faInfoMod = mod = import(BASE + 'info.js')); }
   function widget(el) { return el && el.closest ? el.closest('.rmwidget') : null; }
   function isInfo(w) { return w && /^\s*Info\s*$/.test(w.textContent || ''); }
   // accueil = page où l'on voit la liste des projets
@@ -271,7 +283,7 @@
     if (isInfo(w)) {
       e.preventDefault(); e.stopImmediatePropagation();
       var back = isHome() ? 'Back to home' : 'Back to project';
-      load().then(function (m) { m.openInfo({ back: back }); }).catch(function (err) { console.error('Info :', err); });
+      load().then(function (m) { if (m.isOpen()) m.closeInfo(); else m.openInfo({ back: back }); }).catch(function (err) { console.error('Info :', err); });   // re-clic = fermer
     } else if (isLogo(w) && mod) {
       mod.then(function (m) { m.closeInfo(); });
     }
