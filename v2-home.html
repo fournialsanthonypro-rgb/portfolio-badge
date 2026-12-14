@@ -14,6 +14,11 @@
   .fa-aitem, .fa-acursor { opacity: 0 !important; pointer-events: none !important; }
   html.fa-arch-on .fa-aitem, html.fa-arch-on .fa-acursor { opacity: 1 !important; pointer-events: auto !important; }
   .fa-acursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1), opacity .45s ease; will-change: transform; }
+  /* vidéos des archives : dans le cadre des visuels Featured work, calées en bas à droite */
+  .fa-avids { position: absolute; left: 220px; top: 115px; width: 784px; height: 475px; z-index: 400; pointer-events: none; display: none; }
+  html.fa-arch-on .fa-avids { display: block; }
+  .fa-avids video { position: absolute; right: 0; bottom: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; opacity: 0; transition: opacity .25s ease; }
+  .fa-avids video.on { opacity: 1; }
   html.fa-feat-off .fa-media, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
@@ -79,8 +84,32 @@
         aItems.forEach(function (i) { i.classList.toggle('fa-on', i === t); i.classList.toggle('fa-dim', i !== t); });
         if (aCursor) aCursor.style.transform = 'translateY(' + (mid(t) - aBase) + 'px)';
       };
-      aItems.forEach(function (t) { t.addEventListener('mouseenter', function () { aSelect(t); }); });
-      archCtl = { reset: function () { aSelect(aItems[0]); } };
+      // vidéo de chaque nom (hébergées sur GitHub) : visible pendant le survol du nom
+      var VBASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@770fb8446b01b0213ac8a4728bd13152203d43eb/archives/';
+      var VIDS = { '33hotline': '33hotline', 'canon': 'canon', 'clubb29xmissan': 'clubb29xmissan', 'epoque': 'epoque', 'hamza': 'hamza',
+        'johnjames': 'johnjames', 'makeitmarseille': 'makeitmarseille', 'mazda': 'mazda', 'passaj': 'passaj', 'villedaixenprovence': 'villedaix' };
+      var key = function (t) { return txt(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+      var box = document.createElement('div'); box.className = 'fa-avids'; pg.appendChild(box);
+      var vOf = {};
+      aItems.forEach(function (t) {
+        var f = VIDS[key(t)]; if (!f) return;
+        var v = document.createElement('video');
+        v.src = VBASE + f + '.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        box.appendChild(v); vOf[aItems.indexOf(t)] = v;
+      });
+      var shown = null;
+      var showVid = function (t) {
+        var v = t ? vOf[aItems.indexOf(t)] : null;
+        if (shown && shown !== v) { shown.classList.remove('on'); var s = shown; setTimeout(function () { if (!s.classList.contains('on')) s.pause(); }, 300); }
+        shown = v || null;
+        if (v) { v.classList.add('on'); try { v.currentTime = 0; } catch (e) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      };
+      aItems.forEach(function (t) {
+        t.addEventListener('mouseenter', function () { aSelect(t); showVid(t); });
+        t.addEventListener('mouseleave', function () { showVid(null); });
+      });
+      archCtl = { reset: function () { aSelect(aItems[0]); showVid(null); Object.keys(vOf).forEach(function (k) { vOf[k].preload = 'auto'; }); } };
       aSelect(aItems[0]);
     }
     var cursor = shapes.filter(function (s) { return s.offsetLeft < items[0].offsetLeft && s.offsetTop > items[0].offsetTop - 10 && s.offsetTop < items[items.length - 1].offsetTop + 20; })[0];
