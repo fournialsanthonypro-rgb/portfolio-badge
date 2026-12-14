@@ -202,19 +202,26 @@
 
 <script>
 /* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
-   Le module (Three.js inclus) n'est chargé qu'au survol / clic. Re-clic sur Info, Échap ou le logo = fermer. */
+   Le module (Three.js inclus) n'est chargé qu'au survol / clic. Retour : clic sur le charm FA, sur « Back to home / project » (en bas à gauche), Échap ou le logo. */
 (function () {
-  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@f1768383cf20745028b53818244f8728c6f79842/info/';
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@665ff4d8c4f7bf8c8400f3c2627db8f00f9ec144/info/';
   var mod = null;
   function load() { return mod || (mod = import(BASE + 'info.js')); }
   function widget(el) { return el && el.closest ? el.closest('.rmwidget') : null; }
   function isInfo(w) { return w && /^\s*Info\s*$/.test(w.textContent || ''); }
+  // accueil = page où l'on voit la liste des projets
+  var NAMES = ['buje', 'already there', 'olympique de marseille', 'région sud', 'hors-cadre magazine', 'merde magazine', "jimmy's immobilier"];
+  function isHome() {
+    var pg = document.querySelector('article.page.center-page'); if (!pg) return false;
+    return [].filter.call(pg.querySelectorAll('.rmwidget'), function (x) { return NAMES.indexOf((x.textContent || '').trim().toLowerCase()) >= 0; }).length >= 3;
+  }
   function isLogo(w) { return w && /b73d$/.test(w.getAttribute('data-id') || ''); }
   window.addEventListener('click', function (e) {
     var w = widget(e.target);
     if (isInfo(w)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      load().then(function (m) { m.toggleInfo(); }).catch(function (err) { console.error('Info :', err); });
+      var back = isHome() ? 'Back to home' : 'Back to project';
+      load().then(function (m) { m.openInfo({ back: back }); }).catch(function (err) { console.error('Info :', err); });
     } else if (isLogo(w) && mod) {
       mod.then(function (m) { m.closeInfo(); });
     }
