@@ -131,3 +131,69 @@
   }, 100);
 })();
 </script>
+
+<script>
+/* Crédits repliables : sur une page projet, un texte « + » (éditable dans Readymag) sous les crédits.
+   Les crédits sont coupés juste au-dessus du « + » avec un fondu ; clic = tout afficher,
+   et tout ce qui est sous le « + » descend d'autant. Re-clic = replier. */
+(function () {
+  var EASE = 'cubic-bezier(.65,0,.25,1)', DUR = '.6s';
+  function cur() { return document.querySelector('article.page.center-page .page-content-container'); }
+  function num(el, k) { return parseFloat(el.style[k]) || 0; }
+  function setup(pg) {
+    var texts = [].slice.call(pg.querySelectorAll('.rmwidget.widget-text-v3'));
+    var plus = texts.filter(function (w) { return w.textContent.trim() === '+'; })[0];
+    pg.__faMore = true;
+    if (!plus) return;
+    var pTop = num(plus, 'top'), pLeft = num(plus, 'left');
+    var credits = texts.filter(function (w) {
+      var t = num(w, 'top'), h = num(w, 'height');
+      return w !== plus && t < pTop && t + h > pTop - 12 && num(w, 'left') >= pLeft - 2;
+    });
+    if (!credits.length) return;
+    var top = Math.min.apply(null, credits.map(function (w) { return num(w, 'top'); }));
+    var clipH = pTop - 6 - top;
+    // hauteur réelle du texte (dernière ligne non vide), en unités de page
+    var full = 0;
+    credits.forEach(function (w) {
+      var r = w.getBoundingClientRect(), k = r.height / (w.offsetHeight || 1) || 1;
+      [].slice.call(w.querySelectorAll('.text-viewer > *')).forEach(function (p) {
+        if (p.textContent.trim()) full = Math.max(full, (p.getBoundingClientRect().bottom - r.top) / k + num(w, 'top') - top);
+      });
+    });
+    var delta = Math.max(0, full - clipH);
+    if (delta < 2) { plus.style.display = 'none'; return; }
+    var fade = 'linear-gradient(to bottom,#000 45%,transparent)';
+    credits.forEach(function (w) {
+      w.__h = w.style.height;
+      w.style.overflow = 'hidden';
+      w.style.transition = 'height ' + DUR + ' ' + EASE;
+      w.style.height = (clipH - (num(w, 'top') - top)) + 'px';
+      w.style.webkitMaskImage = w.style.maskImage = fade;
+    });
+    // tout ce qui est sous le « + » (page + blocs fixes de cette page, ex. la description)
+    var fixed = pg.parentNode ? [].slice.call(pg.parentNode.querySelectorAll('.fixed-position-container .rmwidget')) : [];
+    var below = [].slice.call(pg.querySelectorAll('.rmwidget')).concat(fixed).filter(function (w) {
+      return credits.indexOf(w) < 0 && num(w, 'top') >= pTop - 0.5;
+    });
+    below.forEach(function (w) { w.style.transition = 'transform ' + DUR + ' ' + EASE; });
+    var pgH = num(pg, 'height'), open = false;
+    var p = plus.querySelector('.text-viewer p') || plus, sign = p.querySelector('span') || p;
+    plus.style.cursor = 'pointer';
+    plus.addEventListener('click', function () {
+      open = !open;
+      credits.forEach(function (w) {
+        w.style.height = open ? (full - (num(w, 'top') - top) + 2) + 'px' : (clipH - (num(w, 'top') - top)) + 'px';
+        w.style.webkitMaskImage = w.style.maskImage = open ? 'none' : fade;
+      });
+      below.forEach(function (w) { w.style.transform = open ? 'translateY(' + delta + 'px)' : ''; });
+      if (pgH) pg.style.height = (open ? pgH + delta : pgH) + 'px';
+      sign.textContent = open ? '−' : '+';
+    });
+  }
+  setInterval(function () {
+    var pg = cur();
+    if (pg && !pg.__faMore && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(pg); } catch (e) { console.error(e); } }
+  }, 300);
+})();
+</script>
