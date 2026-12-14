@@ -199,3 +199,29 @@
   }, 300);
 })();
 </script>
+
+<script>
+/* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
+   Le module (Three.js inclus) n'est chargé qu'au survol / clic. Re-clic sur Info, Échap ou le logo = fermer. */
+(function () {
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@5db1fab159a720f770db4feadd0136d6c8fd9291/info/';
+  var mod = null;
+  function load() { return mod || (mod = import(BASE + 'info.js')); }
+  function widget(el) { return el && el.closest ? el.closest('.rmwidget') : null; }
+  function isInfo(w) { return w && /^\s*Info\s*$/.test(w.textContent || ''); }
+  function isLogo(w) { return w && /b73d$/.test(w.getAttribute('data-id') || ''); }
+  window.addEventListener('click', function (e) {
+    var w = widget(e.target);
+    if (isInfo(w)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      load().then(function (m) { m.toggleInfo(); }).catch(function (err) { console.error('Info :', err); });
+    } else if (isLogo(w) && mod) {
+      mod.then(function (m) { m.closeInfo(); });
+    }
+  }, true);
+  window.addEventListener('pointerover', function (e) {      // préparation au survol : ouverture instantanée
+    if (isInfo(widget(e.target))) load().then(function (m) { m.preload(); });
+  }, true);
+})();
+</script>
+
