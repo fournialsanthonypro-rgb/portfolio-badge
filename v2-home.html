@@ -18,8 +18,8 @@
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
   .fa-item span { transition: color .3s ease; }
-  .fa-item.fa-on span { color: rgba(0, 0, 0, 1) !important; }
-  .fa-item.fa-dim span { color: var(--fa-dim) !important; }
+  .fa-item.fa-on span, .fa-aitem.fa-on span { color: rgba(0, 0, 0, 1) !important; }
+  .fa-item.fa-dim span, .fa-aitem.fa-dim span { color: var(--fa-dim) !important; }
   .fa-cursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1); will-change: transform; }
   .fa-media.fa-hidden { opacity: 0 !important; pointer-events: none; }
 </style>
