@@ -204,7 +204,7 @@
 /* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
    Le module (Three.js inclus) n'est chargé qu'au survol / clic. Re-clic sur Info, Échap ou le logo = fermer. */
 (function () {
-  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@5db1fab159a720f770db4feadd0136d6c8fd9291/info/';
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@f1768383cf20745028b53818244f8728c6f79842/info/';
   var mod = null;
   function load() { return mod || (mod = import(BASE + 'info.js')); }
   function widget(el) { return el && el.closest ? el.closest('.rmwidget') : null; }
