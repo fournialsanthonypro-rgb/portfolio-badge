@@ -1,4 +1,7 @@
 <style>
+  /* Readymag centre verticalement les pages plus courtes que l'écran (l'accueil) : on les cale en haut,
+     comme les pages projet, pour que les visuels soient exactement au même endroit d'une page à l'autre */
+  .page-content-container { top: 0 !important; }
   /* Logo en haut à droite (image fixe) : en négatif quand il passe sur les images */
   .above-pages-container .widget-picture { mix-blend-mode: difference; }
   .above-pages-container .widget-picture svg, .above-pages-container .widget-picture img { filter: invert(1); }
