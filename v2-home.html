@@ -204,7 +204,7 @@
 /* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
    Le module (Three.js inclus) n'est chargé qu'au survol / clic. Retour : clic sur le charm FA, sur « Back to home / project » (en bas à gauche), Échap ou le logo. */
 (function () {
-  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@4719195b14c496890b24ff35a4897c2859bb1ef5/info/';
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@32901247f6f237424629feb0055f6359084ba323/info/';
   var mod = null;
   function load() { return mod || (mod = import(BASE + 'info.js')); }
   function widget(el) { return el && el.closest ? el.closest('.rmwidget') : null; }
