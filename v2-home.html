@@ -337,4 +337,35 @@
   }, true);
 })();
 </script>
-
+<script>
+/* Vidéos hébergées sur GitHub (au-delà de la limite d'import Readymag) : elles remplacent le fichier du bloc vidéo,
+   dans exactement le même cadre et le même recadrage. Pour en ajouter une : « 'identifiant du bloc': 'fichier' ». */
+(function () {
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@3a710047c379a54fd937fa743af884d1f52ff9ed/videos/';
+  var EXT = {
+    '6b1edabd3b113606909f9261': 'buje.mp4',   // accueil : Buje
+    '6b214b2f2665e77e01297de6': 'buje.mp4'    // page 2 (Buje) : vidéo du haut
+  };
+  function swap() {
+    Object.keys(EXT).forEach(function (id) {
+      [].forEach.call(document.querySelectorAll('[data-id="' + id + '"]'), function (w) {
+        var old = [].filter.call(w.querySelectorAll('video'), function (v) { return !v.classList.contains('fa-ext'); })[0];
+        if (!old || old.__faExt) return;
+        old.__faExt = true;
+        var v = document.createElement('video');
+        v.className = 'fa-ext';
+        v.src = BASE + EXT[id];
+        v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+        ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { v.setAttribute(a, ''); });
+        v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+        old.parentNode.insertBefore(v, old);                       // la nouvelle vidéo passe devant (c'est elle que le reste du code pilote)
+        old.style.display = 'none'; old.muted = true;              // l'ancienne reste en place, cachée et à l'arrêt
+        try { old.pause(); } catch (e) {}
+        old.play = function () { return Promise.resolve(); };
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+      });
+    });
+  }
+  swap(); setInterval(swap, 400);
+})();
+</script>
