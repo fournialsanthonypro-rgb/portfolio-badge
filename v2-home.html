@@ -7,7 +7,15 @@
   .above-pages-container .widget-picture svg, .above-pages-container .widget-picture img { filter: invert(1); }
   /* Survol de « Featured work » / « Archives » : le petit cercle se remplit */
   .fa-dot svg > ellipse { transition: fill .25s ease; }
-  .fa-dot.fa-fill svg > ellipse, .fa-dot.fa-sel svg > ellipse { fill: #000 !important; }
+  /* Featured work, Archives, Info et leurs cercles : en négatif comme le logo (noir sur blanc, blanc sur les images) */
+  .fa-neg { mix-blend-mode: difference; }
+  .fa-neg span { color: #fff !important; }
+  .fa-dot svg > ellipse[mask] { fill: transparent !important; }                       /* cercle non coché : contour seul */
+  .fa-dot svg > ellipse[clip-path] { stroke: #000; }
+  .fa-neg.fa-dot svg > ellipse[clip-path] { stroke: #fff !important; }
+  .fa-dot.fa-fill svg > ellipse[mask], .fa-dot.fa-sel svg > ellipse[mask] { fill: #000 !important; }
+  .fa-neg.fa-dot.fa-fill svg > ellipse[mask], .fa-neg.fa-dot.fa-sel svg > ellipse[mask] { fill: #fff !important; }
+  .fa-acursor svg > ellipse[mask] { fill: transparent !important; }                   /* cercle de la liste Archives : contour seul */
   /* Featured work décoché (accueil) : visuels, liste des projets et curseur masqués */
   html.fa-feat-anim .fa-media, html.fa-feat-anim .fa-item, html.fa-feat-anim .fa-cursor, html.fa-feat-anim .fa-aitem, html.fa-feat-anim .fa-acursor { transition: opacity .45s ease, transform .45s cubic-bezier(.65, 0, .25, 1) !important; }
   /* Archives : liste en bas à gauche (blocs texte éditables dans Readymag), visible seulement quand Archives est coché */
@@ -183,6 +191,8 @@
     var arch = texts.filter(function (t) { return /^archives/i.test(txt(t)) && near(t); })[0];
     if (!feat || !arch) return;
     nav = { feat: feat, arch: arch, fd: near(feat), ad: near(arch) };
+    var info = texts.filter(function (t) { return /^info$/i.test(txt(t)); })[0];
+    [feat, arch, nav.fd, nav.ad, info].forEach(function (w) { if (w) w.classList.add('fa-neg'); });
     [[feat, nav.fd], [arch, nav.ad]].forEach(function (p) {
       p[1].classList.add('fa-dot'); p[0].style.cursor = 'pointer';
       p[0].addEventListener('mouseenter', function () { p[1].classList.add('fa-fill'); });
