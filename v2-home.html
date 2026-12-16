@@ -341,10 +341,12 @@
 /* Vidéos hébergées sur GitHub (au-delà de la limite d'import Readymag) : elles remplacent le fichier du bloc vidéo,
    dans exactement le même cadre et le même recadrage. Pour en ajouter une : « 'identifiant du bloc': 'fichier' ». */
 (function () {
-  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@f6605043e7f9b8998953761befd73635102e888f/videos/';
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@f5ffed66892f3eafa97b717db197b0cd711977ed/videos/';
   var EXT = {
     '6b1edabd3b113606909f9261': 'buje.mp4',   // accueil : Buje
-    '6b214b2f2665e77e01297de6': 'buje.mp4'    // page 2 (Buje) : vidéo du haut
+    '6b214b2f2665e77e01297de6': 'buje.mp4',   // page 2 (Buje) : vidéo du haut
+    '6b1edabda202fd5e19438c6c': 'already-there.mp4',   // accueil : Already there
+    '6b1f1ba5072fb5c76c23b4fd': 'already-there.mp4'    // page 3 (Already there) : vidéo du haut
   };
   function swap() {
     Object.keys(EXT).forEach(function (id) {
