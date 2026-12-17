@@ -341,18 +341,33 @@
 /* Vidéos hébergées sur GitHub (au-delà de la limite d'import Readymag) : elles remplacent le fichier du bloc vidéo,
    dans exactement le même cadre et le même recadrage. Pour en ajouter une : « 'identifiant du bloc': 'fichier' ». */
 (function () {
-  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@f5ffed66892f3eafa97b717db197b0cd711977ed/videos/';
+  var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@0d56901bb57a2302db9331fd96b19ac715fff8f7/videos/';
   var EXT = {
     '6b1edabd3b113606909f9261': 'buje.mp4',   // accueil : Buje
     '6b214b2f2665e77e01297de6': 'buje.mp4',   // page 2 (Buje) : vidéo du haut
     '6b1edabda202fd5e19438c6c': 'already-there.mp4',   // accueil : Already there
-    '6b1f1ba5072fb5c76c23b4fd': 'already-there.mp4'    // page 3 (Already there) : vidéo du haut
+    '6b1f1ba5072fb5c76c23b4fd': 'already-there.mp4',   // page 3 (Already there) : vidéo du haut
+    '6b1edabe7059b39c395efba2': 'om.mp4',   // accueil : Olympique de Marseille (bloc photo)
+    '6b1f1bce4c55bbc1ffe11af8': 'om.mp4'    // page 4 (OM) : photo du haut
   };
   function swap() {
     Object.keys(EXT).forEach(function (id) {
       [].forEach.call(document.querySelectorAll('[data-id="' + id + '"]'), function (w) {
         var old = [].filter.call(w.querySelectorAll('video'), function (v) { return !v.classList.contains('fa-ext'); })[0];
-        if (!old || old.__faExt) return;
+        if (!old) {                                                 // bloc photo : la vidéo se pose par-dessus, même cadre (la photo reste dessous comme image d'attente)
+          if (w.querySelector('video.fa-ext')) return;
+          var pv = document.createElement('video');
+          pv.className = 'fa-ext';
+          pv.src = BASE + EXT[id];
+          pv.muted = true; pv.loop = true; pv.autoplay = true; pv.playsInline = true; pv.preload = 'auto';
+          ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { pv.setAttribute(a, ''); });
+          pv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;z-index:5;pointer-events:none;';
+          if (getComputedStyle(w).position === 'static') w.style.position = 'relative';
+          w.appendChild(pv);
+          var pp = pv.play(); if (pp && pp.catch) pp.catch(function () {});
+          return;
+        }
+        if (old.__faExt) return;
         old.__faExt = true;
         var v = document.createElement('video');
         v.className = 'fa-ext';
