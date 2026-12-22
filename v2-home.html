@@ -27,14 +27,17 @@
   html.fa-arch-on .fa-avids { display: block; }
   .fa-avids video { position: absolute; right: 0; bottom: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; opacity: 0; transition: opacity .25s ease; }
   .fa-avids video.on { opacity: 1; }
-  html.fa-feat-off .fa-media, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
+  html.fa-feat-off .fa-media, html.fa-feat-off .fa-mc, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
   .fa-item span { transition: color .3s ease; }
   .fa-item.fa-on span, .fa-aitem.fa-on span { color: rgba(0, 0, 0, 1) !important; }
   .fa-item.fa-dim span, .fa-aitem.fa-dim span { color: var(--fa-dim) !important; }
   .fa-cursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1); will-change: transform; }
-  .fa-media.fa-hidden { opacity: 0 !important; pointer-events: none; }
+  /* Visuels de l'accueil : apparition au survol d'un nom = animation « Hover » Readymag (déclenchée par le nom), clic = lien Readymag.
+     Le code ne fait que le défilement automatique : il garde affiché le visuel du projet en cours (fa-auto). */
+  .fa-mc.fa-auto, .fa-mc.fa-auto .fa-media { opacity: 1 !important; visibility: visible !important; }
+  .fa-mc:not(.fa-auto), .fa-mc:not(.fa-auto) * { pointer-events: none !important; }
 </style>
 <script>
 (function () {
@@ -125,7 +128,8 @@
     Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
     // tous les grands visuels de la page : un seul est visible à la fois
     var allMedia = [].slice.call(pg.querySelectorAll('.rmwidget')).filter(function (w) { return /\b(video|picture|widget-video|widget-picture)\b/.test(w.className) && w.offsetWidth > 500; });
-    allMedia.forEach(function (m) { m.classList.add('fa-media'); });
+    var cont = function (m) { return m.closest('.animation-container') || m; };   // conteneur de l'animation Readymag
+    allMedia.forEach(function (m) { m.classList.add('fa-media'); var c = cont(m); c.classList.add('fa-mc'); c.__z = c.style.zIndex; });
     // le projet affiché au départ = celui dont le texte est le plus foncé dans Readymag
     var start = items.reduce(function (a, b) { return alphaOf(b) > alphaOf(a) + .05 ? b : a; }, items[0]);
     var dim = items.filter(function (t) { return t !== start; })[0];
@@ -139,21 +143,16 @@
       if (cursor) cursor.style.transform = 'translateY(' + (mid(t) - base) + 'px)';   // en unités de page : la page Readymag s'occupe du zoom
       var k = txt(t).toLowerCase(), show = media[k];
       allMedia.forEach(function (m) {
-        var on = m === show;
-        m.classList.toggle('fa-hidden', !on);
-        m.style.zIndex = on ? 400 : '';
+        var on = m === show, c = cont(m);
+        c.classList.toggle('fa-auto', on);
+        c.style.zIndex = on ? 400 : c.__z;
         var v = m.querySelector('video'); if (v) { if (on) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
       });
     }
     var current = null;
     items.forEach(function (t) {
       t.classList.add('fa-item');
-      t.addEventListener('mouseenter', function () { select(t); });
-      t.addEventListener('click', function () { var n = PAGES[txt(t).toLowerCase()]; if (n) goPage(n); });   // clic = page du projet
-    });
-    allMedia.forEach(function (m) {                               // clic sur le visuel affiché = page du projet sélectionné
-      m.style.cursor = 'pointer';
-      m.addEventListener('click', function () { if (current) { var n = PAGES[txt(current).toLowerCase()]; if (n) goPage(n); } }, true);
+      t.addEventListener('mouseenter', function () { select(t); });   // le clic = lien Readymag vers la page du projet
     });
     select(start);
 
@@ -233,73 +232,6 @@
 })();
 </script>
 
-<script>
-/* Crédits repliables : sur une page projet, un texte « + » (éditable dans Readymag) sous les crédits.
-   Les crédits sont coupés juste au-dessus du « + » avec un fondu ; clic = tout afficher,
-   et tout ce qui est sous le « + » descend d'autant. Re-clic = replier. */
-(function () {
-  var EASE = 'cubic-bezier(.65,0,.25,1)', DUR = '.6s';
-  function cur() { return document.querySelector('article.page.center-page .page-content-container'); }
-  function num(el, k) { return parseFloat(el.style[k]) || 0; }
-  function setup(pg) {
-    var texts = [].slice.call(pg.querySelectorAll('.rmwidget.widget-text-v3'));
-    var plus = texts.filter(function (w) { return w.textContent.trim() === '+'; })[0];
-    pg.__faMore = true;
-    if (!plus) return;
-    var pTop = num(plus, 'top'), pLeft = num(plus, 'left');
-    var credits = texts.filter(function (w) {
-      var t = num(w, 'top'), h = num(w, 'height');
-      return w !== plus && t < pTop && t + h > pTop - 12 && num(w, 'left') >= pLeft - 2;
-    });
-    if (!credits.length) return;
-    var top = Math.min.apply(null, credits.map(function (w) { return num(w, 'top'); }));
-    var clipH = pTop - 6 - top;
-    // hauteur réelle du texte (dernière ligne non vide), en unités de page
-    var full = 0;
-    credits.forEach(function (w) {
-      [].slice.call(w.querySelectorAll('.text-viewer > *')).forEach(function (p) {
-        if (!p.textContent.trim()) return;
-        var y = p.offsetHeight, n = p;   // position en unités de page (indépendant du zoom)
-        while (n && n !== w) { y += n.offsetTop; n = n.offsetParent; }
-        full = Math.max(full, y + num(w, 'top') - top);
-      });
-    });
-    var delta = Math.max(0, full - clipH);
-    if (delta < 2) { plus.style.display = 'none'; return; }
-    var fade = 'linear-gradient(to bottom,#000 45%,transparent)';
-    credits.forEach(function (w) {
-      w.__h = w.style.height;
-      w.style.overflow = 'hidden';
-      w.style.transition = 'height ' + DUR + ' ' + EASE;
-      w.style.height = (clipH - (num(w, 'top') - top)) + 'px';
-      w.style.webkitMaskImage = w.style.maskImage = fade;
-    });
-    // tout ce qui est sous le « + » (page + blocs fixes de cette page, ex. la description)
-    var art = pg.closest('article'), fixed = art ? [].slice.call(art.querySelectorAll('.fixed-position-container .rmwidget')) : [];
-    var below = [].slice.call(pg.querySelectorAll('.rmwidget')).concat(fixed).filter(function (w) {
-      return credits.indexOf(w) < 0 && num(w, 'top') >= pTop - 0.5;
-    });
-    below.forEach(function (w) { w.style.transition = 'transform ' + DUR + ' ' + EASE; });
-    var pgH = num(pg, 'height'), open = false;
-    var p = plus.querySelector('.text-viewer p') || plus, sign = p.querySelector('span') || p;
-    plus.style.cursor = 'pointer';
-    plus.addEventListener('click', function () {
-      open = !open;
-      credits.forEach(function (w) {
-        w.style.height = open ? (full - (num(w, 'top') - top) + 2) + 'px' : (clipH - (num(w, 'top') - top)) + 'px';
-        w.style.webkitMaskImage = w.style.maskImage = open ? 'none' : fade;
-      });
-      below.forEach(function (w) { w.style.transform = open ? 'translateY(' + delta + 'px)' : ''; });
-      if (pgH) pg.style.height = (open ? pgH + delta : pgH) + 'px';
-      sign.textContent = open ? '−' : '+';
-    });
-  }
-  setInterval(function () {
-    var pg = cur();
-    if (pg && !pg.__faMore && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(pg); } catch (e) { console.error(e); } }
-  }, 300);
-})();
-</script>
 
 <script>
 /* Page Info : au clic sur « Info », une page blanche descend du haut avec la composition 3D.
