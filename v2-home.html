@@ -30,9 +30,9 @@
   html.fa-feat-off .fa-media, html.fa-feat-off .fa-mc, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
-  .fa-item span { transition: color .3s ease; }
-  .fa-item.fa-on span, .fa-aitem.fa-on span { color: rgba(0, 0, 0, 1) !important; }
-  .fa-item.fa-dim span, .fa-aitem.fa-dim span { color: var(--fa-dim) !important; }
+  .fa-item span, .fa-item a { transition: color .3s ease; }
+  .fa-item.fa-on span, .fa-item.fa-on a, .fa-aitem.fa-on span { color: rgba(0, 0, 0, 1) !important; }
+  .fa-item.fa-dim span, .fa-item.fa-dim a, .fa-aitem.fa-dim span { color: var(--fa-dim) !important; }
   .fa-cursor { transition: transform .45s cubic-bezier(.65, 0, .25, 1); will-change: transform; }
   /* Visuels de l'accueil : apparition au survol d'un nom = animation « Hover » Readymag (déclenchée par le nom), clic = lien Readymag.
      Le code ne fait que le défilement automatique : il garde affiché le visuel du projet en cours (fa-auto). */
