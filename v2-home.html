@@ -346,7 +346,8 @@
     if (!shot) return;
     if (Date.now() - shot.at > 4000) { shot = null; return; }
     var pg = cur(); if (!pg || pg.querySelector('.fa-item')) return;   // encore sur l'accueil
-    var hero = [].filter.call(pg.querySelectorAll('.rmwidget'), function (w) { return /video|picture/.test(w.className) && w.offsetLeft >= 500 && w.offsetTop < 20 && w.offsetWidth > 400; })[0];
+    var P = pg.getBoundingClientRect(), k = P.width / 1024;     // visuel du haut à droite de la page projet
+    var hero = [].filter.call(pg.querySelectorAll('.rmwidget'), function (w) { var r = w.getBoundingClientRect(); return /video|picture/.test(w.className) && r.left - P.left >= 500 * k && r.top - P.top < 20 * k && r.width > 400 * k; })[0];
     if (!hero) return;
     var s = shot; shot = null;
     var o = document.createElement('img'); o.src = s.url;
