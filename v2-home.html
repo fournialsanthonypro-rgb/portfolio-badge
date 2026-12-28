@@ -361,7 +361,7 @@
       if (!v) { var im = hero.querySelector('img:not([src^="data:"])'); if (!im || (im.complete && im.naturalWidth)) done(); }
       else {
         if (!synced && s.t != null && v.readyState >= 1 && s.src && v.currentSrc === s.src) { synced = true; try { v.currentTime = s.t + (Date.now() - t0) / 1000; } catch (e) {} }
-        if (v.readyState >= 3 && !v.paused && v.currentTime > 0) done();
+        if (v.readyState >= 3 && !v.paused && v.currentTime > 0.15 && Date.now() - t0 > 900) done();   // laisse le temps à la vidéo GitHub de prendre la place
       }
       if (Date.now() - t0 > 8000) done();
     }, 50);
