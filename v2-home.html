@@ -29,6 +29,8 @@
   html.fa-arch-on .fa-avids { display: block; }
   .fa-avids video { position: absolute; right: 0; bottom: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; opacity: 0; transition: opacity .25s ease; }
   .fa-avids video.on { opacity: 1; }
+  /* Téléphone : noms des projets sous chaque visuel, en noir (sur ordinateur ils sont grisés par le style de lien) */
+  html.fa-phone [data-id="6b1eb41654436f8196260c75"] *, html.fa-phone [data-id="6b1eda52750c102b2ee2e0c1"] *, html.fa-phone [data-id="6b1eda567059b39c395eec9a"] *, html.fa-phone [data-id="6b1eda57a202fd5e19437dba"] *, html.fa-phone [data-id="6b1eda58e4c6a0d951c095e0"] *, html.fa-phone [data-id="6b1f0f24c615cc6fe5045530"] * { color: #000 !important; }
   html.fa-phone .fa-avids { left: 20px; width: 280px; }
   html.fa-phone .fa-avids video { left: 0; top: 0; right: auto; bottom: auto; }
   html.fa-feat-off .fa-media, html.fa-feat-off .fa-mc, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
@@ -90,6 +92,7 @@
 
   function setup() {
     var pg = page(); if (!pg || pg === done) return;
+    if ((pg.offsetWidth || 1024) < 600) { done = pg; return; }   // téléphone : mise en page Readymag native (visuels les uns sous les autres), le code ne touche à rien
     var root = pg.closest('article.page') || pg;                 // la page + ses blocs épinglés à l'écran (listes en bas à gauche)
     var texts = [].slice.call(root.querySelectorAll('.rmwidget.widget-text-v3')).filter(function (w) { return w.offsetWidth; });
     var shapes = [].slice.call(root.querySelectorAll('.rmwidget.widget-shape')).filter(function (w) { return w.offsetWidth && w.offsetWidth < 20; });
@@ -271,6 +274,7 @@
   setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 4000);   // au cas où
   setInterval(function () {
     var pg = page();
+    if (pg) document.documentElement.classList.toggle('fa-phone', (pg.offsetWidth || 1024) < 600);
     if (pg && pg !== done && (pg.closest('article.page') || pg).querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
     if (!nav) { try { initNav(); } catch (e) {} }
     if (pg !== lastPg) { lastPg = pg; modeDone = false; apply(false); }
@@ -333,7 +337,33 @@
     '6b1edabe7059b39c395efba2': 'om.mp4',   // accueil : Olympique de Marseille (bloc photo)
     '6b1f1bce4c55bbc1ffe11af8': 'om.mp4'    // page 4 (OM) : photo du haut
   };
+  var ABASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@64d234cfd3fdec1fa2be6e8434ffb9f07b4659e6/';
+  var ARCH = {   // page Archives (8) : cadres gris de la mise en page Readymag → vidéo des archives (lue seulement quand elle est à l'écran)
+    '6b32e8dfbe30da175f6b11e0': '33hotline', '6b32e8e0d8187b09ac19cfe1': 'atstudio', '6b32e8e0fade71b063896908': 'canon',
+    '6b32e8e029feadc4f8a7e092': 'clubb29xmissan', '6b32e8e08003f2cf5851b4a7': 'epoque', '6b32e8e16abb7f36c0726193': 'gleamer',
+    '6b32e8e11cda8bb96fa8f37a': 'hamza', '6b32e8e1276ed1c9e52de830': 'johnjames', '6b32e8e1413cc5bcf37bd4cf': 'makeitmarseille',
+    '6b32e8e1d8187b09ac19d028': 'mazda', '6b32e8e21cda8bb96fa8f37d': 'museecantini', '6b32e8e25806f4ab215ffe1a': 'passaj',
+    '6b32e8e2c118c0fd2e42329a': 'regionsud', '6b32e8e2fea6ceb711760c5e': 'remanence', '6b32e8e3de6d011df6e3d10c': 'villedaix'
+  };
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); });
+  }, { rootMargin: '200px 0px' }) : null;
+  function arch() {
+    Object.keys(ARCH).forEach(function (id) {
+      [].forEach.call(document.querySelectorAll('[data-id="' + id + '"]'), function (w) {
+        if (w.querySelector('video.fa-ext')) return;
+        var v = document.createElement('video');
+        v.className = 'fa-ext'; v.src = ABASE + 'archives/' + ARCH[id] + '.mp4';
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = io ? 'none' : 'auto'; if (!io) v.autoplay = true;
+        ['muted', 'loop', 'playsinline', 'webkit-playsinline'].forEach(function (a) { v.setAttribute(a, ''); });
+        v.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;z-index:5;pointer-events:none;';
+        if (getComputedStyle(w).position === 'static') w.style.position = 'relative';
+        w.appendChild(v); if (io) io.observe(v);
+      });
+    });
+  }
   function swap() {
+    arch();
     Object.keys(EXT).forEach(function (id) {
       [].forEach.call(document.querySelectorAll('[data-id="' + id + '"]'), function (w) {
         var old = [].filter.call(w.querySelectorAll('video'), function (v) { return !v.classList.contains('fa-ext'); })[0];
