@@ -262,7 +262,7 @@
   setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 4000);   // au cas où
   setInterval(function () {
     var pg = page();
-    if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
+    if (pg && pg !== done && (pg.closest('article.page') || pg).querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
     if (!nav) { try { initNav(); } catch (e) {} }
     if (pg !== lastPg) { lastPg = pg; modeDone = false; apply(false); }
     if (pg && pg === homePg && !modeDone) { modeDone = true; setMode(pendingMode || 'feat'); pendingMode = null; apply(false); }   // arrivée sur l'accueil (une fois prêt)
