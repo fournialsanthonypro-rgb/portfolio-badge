@@ -45,6 +45,11 @@
   /* Accueil : la page ne défile pas (ni molette, ni rebond Safari), quel que soit le format d'écran */
   html.fa-home, html.fa-home body { overflow: hidden !important; overscroll-behavior: none; }
   html.fa-home article.page.center-page .content-scroll-wrapper { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
+  /* Apparitions douces (accueil) : menu et logo au premier affichage, noms des projets en cascade, visuel qui change en fondu */
+  @keyframes faIn { from { opacity: 0; } to { opacity: 1; } }
+  .above-pages-container .rmwidget { animation: faIn 1s ease-out .15s both; }
+  html.fa-ready .fa-item, html.fa-ready .fa-cursor { animation: faIn .9s ease-out both; }
+  .fa-mc.fa-auto .fa-media { animation: faIn .5s ease-out both; }
 </style>
 <script>
 (function () {
@@ -178,6 +183,7 @@
     var current = null;
     items.forEach(function (t) {
       t.classList.add('fa-item');
+      t.style.animationDelay = (0.25 + items.indexOf(t) * 0.07) + 's';   // apparition en cascade
       t.addEventListener('mouseenter', function () { select(t); });   // le clic = lien Readymag vers la page du projet
     });
     select(start);
@@ -385,8 +391,8 @@
     var s = shot; shot = null;
     var o = document.createElement('img'); o.src = s.url;
     // posée à côté du bloc (Readymag reconstruit l'intérieur des blocs vidéo pendant le chargement)
-    var box = hero.closest('.animation-container') || hero.parentNode;
-    o.style.cssText = 'position:absolute;left:' + hero.offsetLeft + 'px;top:' + hero.offsetTop + 'px;width:' + hero.offsetWidth + 'px;height:' + hero.offsetHeight + 'px;object-fit:cover;z-index:20;pointer-events:none;transition:opacity .2s ease;';
+    var holder = hero.closest('.animation-container') || hero, box = holder.parentNode;   // à côté du conteneur d'animation (qui apparaît en fondu)
+    o.style.cssText = 'position:absolute;left:' + holder.offsetLeft + 'px;top:' + holder.offsetTop + 'px;width:' + hero.offsetWidth + 'px;height:' + hero.offsetHeight + 'px;object-fit:cover;z-index:900;pointer-events:none;transition:opacity .2s ease;';
     if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
     box.appendChild(o);
     var t0 = Date.now(), synced = false;
