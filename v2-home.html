@@ -120,6 +120,13 @@
         'atstudio': 'atstudio', 'gleamer': 'gleamer', 'museecantini': 'museecantini', 'regionsud': 'regionsud', 'remanence': 'remanence' };
       var key = function (t) { return txt(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
       var box = document.createElement('div'); box.className = 'fa-avids'; pg.appendChild(box);
+      // cadre des vidéos calé sur l'écran : bas aligné sur le bas de la liste (20), hauteur adaptée à la fenêtre (475 au plus)
+      var fitBox = function () {
+        var z = pg.getBoundingClientRect().width / 1024 || 1, vh = window.innerHeight / z;
+        var h = Math.max(150, Math.min(475, vh - 20 - 95));
+        box.style.height = h + 'px'; box.style.top = (vh - 20 - h) + 'px';
+      };
+      fitBox(); window.addEventListener('resize', fitBox);
       var vOf = {};
       aItems.forEach(function (t) {
         var f = VIDS[key(t)]; if (!f) return;
@@ -139,7 +146,7 @@
         t.addEventListener('mouseenter', function () { aSelect(t); showVid(t); });
         t.addEventListener('mouseleave', function () { showVid(null); });
       });
-      archCtl = { reset: function () { aSelect(aItems[0]); showVid(null); Object.keys(vOf).forEach(function (k) { vOf[k].preload = 'auto'; }); } };
+      archCtl = { reset: function () { fitBox(); aSelect(aItems[0]); showVid(null); Object.keys(vOf).forEach(function (k) { vOf[k].preload = 'auto'; }); } };
       aSelect(aItems[0]);
     }
     var cursor = nearest(items[0]);
