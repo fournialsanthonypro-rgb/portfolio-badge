@@ -51,7 +51,7 @@
   html.fa-home article.page.center-page .content-scroll-wrapper { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
   /* Apparitions douces (accueil) : menu et logo au premier affichage, noms des projets en cascade, visuel qui change en fondu */
   @keyframes faIn { from { opacity: 0; } to { opacity: 1; } }
-  .above-pages-container .rmwidget { animation: faIn 1s ease-out .15s both; }
+  html:not(.fa-phone) .above-pages-container .rmwidget { animation: faIn 1s ease-out .15s both; }   /* pas sur téléphone : le fondu se relançait à chaque ouverture du menu */
   /* Téléphone : fond du menu (blanc 70 % dans Readymag) flouté pour laisser deviner la page derrière */
   html.fa-phone [data-id="6b32e94f63116a106e8f5f5b"] { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   /* Téléphone : logo, bouton MENU / CLOSE et bouton retour affichés tout de suite, sans fondu */
