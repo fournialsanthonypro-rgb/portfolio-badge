@@ -103,7 +103,7 @@
     // 2. Projets en bas à gauche : le cercle glisse vers le projet survolé, son texte passe à 100 % et son visuel s'affiche
     var items = texts.filter(function (t) { return MEDIA[txt(t).toLowerCase()]; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
     if (items.length < 3) {                                       // seulement la page d'accueil (la liste des projets)
-      var isHomeMedia = Object.keys(MEDIA).some(function (k) { return pg.querySelector('[data-id="' + MEDIA[k] + '"]'); });
+      var isHomeMedia = Object.keys(MEDIA).some(function (k) { return root.querySelector('[data-id="' + MEDIA[k] + '"]'); });
       if (!isHomeMedia) done = pg;                                // autre page : rien à faire ; accueil : on réessaie (les listes épinglées arrivent un peu après)
       return;
     }
@@ -159,9 +159,9 @@
     }
     var cursor = nearest(items[0]);
     var media = {};
-    Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
+    Object.keys(MEDIA).forEach(function (k) { var m = root.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
     // tous les grands visuels de la page : un seul est visible à la fois
-    var allMedia = [].slice.call(pg.querySelectorAll('.rmwidget')).filter(function (w) { return /\b(video|picture|widget-video|widget-picture)\b/.test(w.className) && w.offsetWidth > 500; });
+    var allMedia = [].slice.call(root.querySelectorAll('.rmwidget')).filter(function (w) { return /\b(video|picture|widget-video|widget-picture)\b/.test(w.className) && w.offsetWidth > 500; });
     var cont = function (m) { return m.closest('.animation-container') || m; };   // conteneur de l'animation Readymag
     allMedia.forEach(function (m) { m.classList.add('fa-media'); var c = cont(m); c.classList.add('fa-mc'); c.__z = c.style.zIndex; });
     // le projet affiché au départ = celui dont le texte est le plus foncé dans Readymag
