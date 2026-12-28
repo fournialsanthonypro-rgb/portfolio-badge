@@ -122,7 +122,7 @@
       var box = document.createElement('div'); box.className = 'fa-avids'; pg.appendChild(box);
       // cadre des vidéos calé sur l'écran : bas aligné sur le bas de la liste (20), hauteur adaptée à la fenêtre (475 au plus)
       var fitBox = function () {
-        var z = pg.getBoundingClientRect().width / 1024 || 1, vh = window.innerHeight / z;
+        var z = parseFloat(pg.style.zoom) || window.innerWidth / 1024, vh = window.innerHeight / z;   // zoom Readymag de la page
         var h = Math.max(150, Math.min(475, vh - 20 - 95));
         box.style.height = h + 'px'; box.style.top = (vh - 20 - h) + 'px';
       };
