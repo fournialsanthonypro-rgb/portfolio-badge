@@ -136,7 +136,8 @@
         document.documentElement.classList.toggle('fa-phone', phone);
         var z = parseFloat(pg.style.zoom) || window.innerWidth / PW, vh = window.innerHeight / z;   // zoom Readymag de la page
         if (phone) {                                                    // téléphone : vidéo sous le menu, au-dessus de la liste des noms
-          var lt = aItems[0].getBoundingClientRect().top / z;
+          var P = pg.getBoundingClientRect(), k = P.width / PW || 1;
+          var lt = (aItems[0].getBoundingClientRect().top - P.top) / k;
           box.style.top = '95px'; box.style.height = Math.max(100, lt - 15 - 95) + 'px'; return;
         }
         var h = Math.max(150, Math.min(475, vh - 20 - 95));
@@ -169,7 +170,7 @@
     var media = {};
     Object.keys(MEDIA).forEach(function (k) { var m = root.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
     // tous les grands visuels de la page : un seul est visible à la fois
-    var allMedia = [].slice.call(root.querySelectorAll('.rmwidget')).filter(function (w) { return /\b(video|picture|widget-video|widget-picture)\b/.test(w.className) && w.offsetWidth > 500; });
+    var allMedia = [].slice.call(root.querySelectorAll('.rmwidget')).filter(function (w) { return /\b(video|picture|widget-video|widget-picture)\b/.test(w.className) && w.offsetWidth > (pg.offsetWidth || 1024) * .45; });   // > 500 sur ordinateur, > 144 sur téléphone
     var cont = function (m) { return m.closest('.animation-container') || m; };   // conteneur de l'animation Readymag
     allMedia.forEach(function (m) { m.classList.add('fa-media'); var c = cont(m); c.classList.add('fa-mc'); c.__z = c.style.zIndex; });
     // le projet affiché au départ = celui dont le texte est le plus foncé dans Readymag
