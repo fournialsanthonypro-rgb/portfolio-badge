@@ -29,6 +29,8 @@
   html.fa-arch-on .fa-avids { display: block; }
   .fa-avids video { position: absolute; right: 0; bottom: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; opacity: 0; transition: opacity .25s ease; }
   .fa-avids video.on { opacity: 1; }
+  html.fa-phone .fa-avids { left: 20px; width: 280px; }
+  html.fa-phone .fa-avids video { left: 0; top: 0; right: auto; bottom: auto; }
   html.fa-feat-off .fa-media, html.fa-feat-off .fa-mc, html.fa-feat-off .fa-item, html.fa-feat-off .fa-cursor { opacity: 0 !important; pointer-events: none !important; }
   /* Liste des projets en bas à gauche */
   .fa-item { cursor: pointer; }
@@ -130,7 +132,13 @@
       var box = document.createElement('div'); box.className = 'fa-avids'; pg.appendChild(box);
       // cadre des vidéos calé sur l'écran : bas aligné sur le bas de la liste (20), hauteur adaptée à la fenêtre (475 au plus)
       var fitBox = function () {
-        var z = parseFloat(pg.style.zoom) || window.innerWidth / 1024, vh = window.innerHeight / z;   // zoom Readymag de la page
+        var PW = pg.offsetWidth || 1024, phone = PW < 600;              // version téléphone (mise en page Readymag 320)
+        document.documentElement.classList.toggle('fa-phone', phone);
+        var z = parseFloat(pg.style.zoom) || window.innerWidth / PW, vh = window.innerHeight / z;   // zoom Readymag de la page
+        if (phone) {                                                    // téléphone : vidéo sous le menu, au-dessus de la liste des noms
+          var lt = aItems[0].getBoundingClientRect().top / z;
+          box.style.top = '95px'; box.style.height = Math.max(100, lt - 15 - 95) + 'px'; return;
+        }
         var h = Math.max(150, Math.min(475, vh - 20 - 95));
         box.style.height = h + 'px'; box.style.top = (vh - 20 - h) + 'px';
       };
