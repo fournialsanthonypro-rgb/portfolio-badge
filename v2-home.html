@@ -398,6 +398,7 @@
     var t0 = Date.now(), synced = false;
     var done = function () { o.style.opacity = '0'; setTimeout(function () { o.remove(); }, 250); clearInterval(iv); };
     var iv = setInterval(function () {
+      if (holder !== hero && parseFloat(getComputedStyle(holder).opacity) < .97 && Date.now() - t0 < 8000) return;   // attend la fin du fondu d'apparition du bloc
       var v = shown(hero);
       if (Date.now() - t0 < 900) { if (v && !synced && s.t != null && v.readyState >= 1 && s.src && v.currentSrc === s.src) { synced = true; try { v.currentTime = s.t + (Date.now() - t0) / 1000; } catch (e) {} } return; }
       if (!v) { var im = hero.querySelector('img:not([src^="data:"])'); if (!im || (im.complete && im.naturalWidth)) done(); }
