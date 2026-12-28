@@ -300,12 +300,16 @@
     var pg = document.querySelector('article.page.center-page'); if (!pg) return false;
     return [].filter.call(pg.querySelectorAll('.rmwidget'), function (x) { return NAMES.indexOf((x.textContent || '').trim().toLowerCase()) >= 0; }).length >= 3;
   }
+  function isArchives() {   // page Archives (téléphone) : liste des noms d'archives sous les vidéos
+    var pg = document.querySelector('article.page.center-page'); if (!pg) return false;
+    return [].filter.call(pg.querySelectorAll('.rmwidget'), function (x) { return ['33hotline', 'canon', 'mazda', 'hamza', 'passaj'].indexOf((x.textContent || '').trim().toLowerCase()) >= 0 && x.offsetWidth; }).length >= 3 && !isHome();
+  }
   function isLogo(w) { return w && /b73d$/.test(w.getAttribute('data-id') || ''); }
   window.addEventListener('click', function (e) {
     var w = widget(e.target);
     if (isInfo(w)) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      var back = isHome() ? 'Back to home' : 'Back to project';
+      e.preventDefault();   // pas de stopImmediatePropagation : sur téléphone, Readymag doit aussi recevoir le tap pour refermer le menu burger
+      var back = isHome() ? 'Back to home' : isArchives() ? 'Back to archives' : 'Back to project';
       load().then(function (m) { if (m.isOpen()) m.closeInfo(); else m.openInfo({ back: back }); }).catch(function (err) { console.error('Info :', err); });   // re-clic = fermer
     } else if (isLogo(w) && mod) {
       mod.then(function (m) { m.closeInfo(); });
