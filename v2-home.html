@@ -94,7 +94,11 @@
 
     // 2. Projets en bas à gauche : le cercle glisse vers le projet survolé, son texte passe à 100 % et son visuel s'affiche
     var items = texts.filter(function (t) { return MEDIA[txt(t).toLowerCase()]; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
-    if (items.length < 3) { done = pg; return; }                // seulement la page d'accueil (la liste des projets)
+    if (items.length < 3) {                                       // seulement la page d'accueil (la liste des projets)
+      var isHomeMedia = Object.keys(MEDIA).some(function (k) { return pg.querySelector('[data-id="' + MEDIA[k] + '"]'); });
+      if (!isHomeMedia) done = pg;                                // autre page : rien à faire ; accueil : on réessaie (les listes épinglées arrivent un peu après)
+      return;
+    }
     homePg = pg;
 
     // 3. Archives : liste de noms en bas à gauche, à la place des projets (autres textes de la colonne de gauche) + son propre curseur
