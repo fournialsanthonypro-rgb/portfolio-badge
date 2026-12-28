@@ -196,7 +196,7 @@
   }
   // Featured work / Archives (blocs globaux, au-dessus des pages) :
   // survol = cercle rempli ; sur l'accueil, Featured work est coché à l'arrivée et pilote l'affichage des projets.
-  var homePg = null, featured = true, archives = false, nav = null, lastPg = null, archCtl = null, pendingMode = null;
+  var modeDone = false, homePg = null, featured = true, archives = false, nav = null, lastPg = null, archCtl = null, pendingMode = null;
   function initNav() {
     if (nav) return;
     var all = [].slice.call(document.querySelectorAll('.rmwidget'));
@@ -248,7 +248,8 @@
     var pg = page();
     if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
     if (!nav) { try { initNav(); } catch (e) {} }
-    if (pg !== lastPg) { lastPg = pg; if (pg && pg === homePg) { setMode(pendingMode || 'feat'); pendingMode = null; } apply(false); }
+    if (pg !== lastPg) { lastPg = pg; modeDone = false; apply(false); }
+    if (pg && pg === homePg && !modeDone) { modeDone = true; setMode(pendingMode || 'feat'); pendingMode = null; apply(false); }   // arrivée sur l'accueil (une fois prêt)
     else if (pg === homePg && nav && !nav.fd.classList.contains('fa-sel') === featured) apply(false);
   }, 100);
 })();
