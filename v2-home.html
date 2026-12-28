@@ -38,6 +38,8 @@
      Le code ne fait que le défilement automatique : il garde affiché le visuel du projet en cours (fa-auto). */
   .fa-mc.fa-auto, .fa-mc.fa-auto .fa-media { opacity: 1 !important; visibility: visible !important; }
   .fa-mc:not(.fa-auto), .fa-mc:not(.fa-auto) * { pointer-events: none !important; }
+  /* Arrivée sur l'accueil : visuels et cercle de la liste Archives cachés tant que le code n'a pas choisi quoi afficher (évite le flash) */
+  html:not(.fa-ready) [data-id="6b1edabd3b113606909f9261"], html:not(.fa-ready) [data-id="6b1edabda202fd5e19438c6c"], html:not(.fa-ready) [data-id="6b1edabecfc28f770e26266a"], html:not(.fa-ready) [data-id="6b1edabebab31230e9d4e094"], html:not(.fa-ready) [data-id="6b1edabe7059b39c395efba2"], html:not(.fa-ready) [data-id="6b1edabe6d0b31d620c5ddc3"], html:not(.fa-ready) [data-id="6b205c95d8cdbd257826cb79"] { opacity: 0 !important; }
 </style>
 <script>
 (function () {
@@ -156,6 +158,7 @@
       t.addEventListener('mouseenter', function () { select(t); });   // le clic = lien Readymag vers la page du projet
     });
     select(start);
+    document.documentElement.classList.add('fa-ready');
 
     // Défilement automatique : un projet toutes les 7 s (comme sur l'ancien site).
     // Survol de la liste ou du visuel = pause ; en sortant, le défilement reprend depuis le projet survolé.
@@ -223,6 +226,7 @@
   }
   // Readymag affiche les pages après le chargement : on prépare dès que les blocs sont là,
   // et à chaque arrivée sur l'accueil on repart avec Featured work coché.
+  setTimeout(function () { document.documentElement.classList.add('fa-ready'); }, 4000);   // au cas où
   setInterval(function () {
     var pg = page();
     if (pg && pg !== done && pg.querySelectorAll('.rmwidget').length > 3) { try { setup(); } catch (e) { console.error(e); } }
@@ -265,6 +269,9 @@
   setInterval(function () {
     [].forEach.call(document.querySelectorAll('.rmwidget:not(.fa-info-link)'), function (w) { if (isInfo(w)) w.classList.add('fa-info-link'); });
   }, 500);
+  // page Info préparée en arrière-plan dès l'arrivée sur le site : elle s'affiche tout de suite au premier clic
+  function warm() { var idle = window.requestIdleCallback || function (f) { setTimeout(f, 200); }; idle(function () { load().then(function (m) { m.preload(); }).catch(function () {}); }, { timeout: 3000 }); }
+  if (document.readyState === 'complete') setTimeout(warm, 2500); else window.addEventListener('load', function () { setTimeout(warm, 2500); });
   window.addEventListener('pointerover', function (e) {      // préparation au survol : ouverture instantanée
     if (isInfo(widget(e.target))) load().then(function (m) { m.preload(); });
   }, true);
