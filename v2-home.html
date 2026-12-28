@@ -289,7 +289,7 @@
         if (!old) {                                                 // bloc photo : la vidéo se pose par-dessus, même cadre (la photo reste dessous comme image d'attente)
           if (w.querySelector('video.fa-ext')) return;
           var pv = document.createElement('video');
-          pv.className = 'fa-ext';
+          pv.className = 'fa-ext'; pv.crossOrigin = 'anonymous';
           pv.src = BASE + EXT[id];
           pv.muted = true; pv.loop = true; pv.autoplay = true; pv.playsInline = true; pv.preload = 'auto';
           ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { pv.setAttribute(a, ''); });
@@ -302,7 +302,7 @@
         if (old.__faExt) return;
         old.__faExt = true;
         var v = document.createElement('video');
-        v.className = 'fa-ext';
+        v.className = 'fa-ext'; v.crossOrigin = 'anonymous';
         v.src = BASE + EXT[id];
         v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
         ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { v.setAttribute(a, ''); });
@@ -316,5 +316,54 @@
     });
   }
   swap(); setInterval(swap, 400);
+})();
+</script>
+<script>
+/* Accueil → page projet sans écran noir : au clic, on garde l'image affichée à droite ;
+   elle couvre le visuel du haut de la page projet jusqu'à ce que sa vidéo tourne (et repart au même instant si c'est le même fichier). */
+(function () {
+  var shot = null;
+  function cur() { return document.querySelector('article.page.center-page .page-content-container'); }
+  function shown(w) { return [].filter.call(w.querySelectorAll('video'), function (v) { return getComputedStyle(v).display !== 'none'; })[0]; }
+  function capture() {
+    var c = document.querySelector('.fa-mc.fa-auto'), w = c && (c.classList.contains('rmwidget') ? c : c.querySelector('.rmwidget'));
+    if (!w) return;
+    var v = shown(w), img = !v && w.querySelector('img');
+    try {
+      if (v && v.readyState >= 2) {
+        var W = w.offsetWidth * 2, H = w.offsetHeight * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+        cv.getContext('2d').drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        shot = { url: cv.toDataURL('image/jpeg', .9), t: v.currentTime, src: v.currentSrc, at: Date.now() };
+      } else if (img) shot = { url: img.currentSrc || img.src, at: Date.now() };
+    } catch (e) { shot = null; }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (t.closest && (t.closest('.fa-item') || t.closest('.fa-mc.fa-auto'))) capture();
+  }, true);
+  setInterval(function () {
+    if (!shot) return;
+    if (Date.now() - shot.at > 4000) { shot = null; return; }
+    var pg = cur(); if (!pg || pg.querySelector('.fa-item')) return;   // encore sur l'accueil
+    var hero = [].filter.call(pg.querySelectorAll('.rmwidget'), function (w) { return /video|picture/.test(w.className) && w.offsetLeft >= 500 && w.offsetTop < 20 && w.offsetWidth > 400; })[0];
+    if (!hero) return;
+    var s = shot; shot = null;
+    var o = document.createElement('img'); o.src = s.url;
+    o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:20;pointer-events:none;transition:opacity .2s ease;';
+    if (getComputedStyle(hero).position === 'static') hero.style.position = 'relative';
+    hero.appendChild(o);
+    var t0 = Date.now(), synced = false;
+    var done = function () { o.style.opacity = '0'; setTimeout(function () { o.remove(); }, 250); clearInterval(iv); };
+    var iv = setInterval(function () {
+      var v = shown(hero);
+      if (!v) { var im = hero.querySelector('img:not([src^="data:"])'); if (!im || (im.complete && im.naturalWidth)) done(); }
+      else {
+        if (!synced && s.t != null && v.readyState >= 1 && s.src && v.currentSrc === s.src) { synced = true; try { v.currentTime = s.t + (Date.now() - t0) / 1000; } catch (e) {} }
+        if (v.readyState >= 3 && !v.paused && v.currentTime > 0) done();
+      }
+      if (Date.now() - t0 > 8000) done();
+    }, 50);
+  }, 30);
 })();
 </script>
