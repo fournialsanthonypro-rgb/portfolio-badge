@@ -48,8 +48,11 @@
   /* Apparitions douces (accueil) : menu et logo au premier affichage, noms des projets en cascade, visuel qui change en fondu */
   @keyframes faIn { from { opacity: 0; } to { opacity: 1; } }
   .above-pages-container .rmwidget { animation: faIn 1s ease-out .15s both; }
-  html.fa-ready .fa-item, html.fa-ready .fa-cursor { animation: faIn .9s ease-out both; }
-  .fa-mc.fa-auto .fa-media { animation: faIn .5s ease-out both; }
+  @keyframes faUp { from { opacity: 0; transform: translateY(.55em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+  html.fa-ready .fa-item { animation: faUp 1s cubic-bezier(.16, 1, .3, 1) both; }
+  html.fa-ready .fa-cursor { animation: faIn .9s ease-out both; }
+  /* Textes des pages projets : chaque ligne apparaît en douceur, de haut en bas (les images ne sont pas animées) */
+  .fa-line { animation: faUp 1.1s cubic-bezier(.16, 1, .3, 1) both; }
 </style>
 <script>
 (function () {
@@ -429,5 +432,30 @@
     if (t === document || t === document.documentElement || t === document.body) { if (window.scrollY) window.scrollTo(0, 0); }
     else if (t && t.scrollTop) t.scrollTop = 0;
   }, true);
+})();
+</script>
+<script>
+/* Textes des pages projets : apparition ligne par ligne (fondu + léger glissement vers le haut + flou qui se dissipe), de haut en bas */
+(function () {
+  var last = null;
+  setInterval(function () {
+    var art = document.querySelector('article.page.center-page');
+    if (!art || art === last) return;
+    if (art.querySelector('.fa-item') || art.querySelectorAll('.widget-text-v3').length < 3) return;   // accueil, ou page pas encore affichée
+    last = art;
+    var lines = [];
+    [].forEach.call(art.querySelectorAll('.rmwidget.widget-text-v3'), function (w) {
+      var r = w.getBoundingClientRect(); if (!r.width || r.top > window.innerHeight * 1.2) return;     // seulement ce qui est visible à l'arrivée
+      [].forEach.call(w.querySelectorAll('.text-viewer > *'), function (p) { if ((p.textContent || '').trim()) lines.push({ el: p, top: p.getBoundingClientRect().top, left: r.left }); });
+    });
+    lines.sort(function (a, b) { return (a.top - b.top) || (a.left - b.left); });
+    var t0 = lines.length ? lines[0].top : 0;
+    lines.forEach(function (l) {
+      var d = 0.15 + Math.min(1.4, (l.top - t0) / window.innerHeight * 1.6);    // décalage selon la hauteur : effet de cascade
+      l.el.classList.remove('fa-line'); void l.el.offsetWidth;
+      l.el.style.animationDelay = d.toFixed(2) + 's';
+      l.el.classList.add('fa-line');
+    });
+  }, 80);
 })();
 </script>
