@@ -42,6 +42,9 @@
   .fa-mc:not(.fa-auto), .fa-mc:not(.fa-auto) * { pointer-events: none !important; }
   /* Arrivée sur l'accueil : visuels et cercle de la liste Archives cachés tant que le code n'a pas choisi quoi afficher (évite le flash) */
   html:not(.fa-ready) [data-id="6b1edabd3b113606909f9261"], html:not(.fa-ready) [data-id="6b1edabda202fd5e19438c6c"], html:not(.fa-ready) [data-id="6b1edabecfc28f770e26266a"], html:not(.fa-ready) [data-id="6b1edabebab31230e9d4e094"], html:not(.fa-ready) [data-id="6b1edabe7059b39c395efba2"], html:not(.fa-ready) [data-id="6b1edabe6d0b31d620c5ddc3"], html:not(.fa-ready) [data-id="6b205c95d8cdbd257826cb79"] { opacity: 0 !important; }
+  /* Accueil : la page ne défile pas (ni molette, ni rebond Safari), quel que soit le format d'écran */
+  html.fa-home, html.fa-home body { overflow: hidden !important; overscroll-behavior: none; }
+  html.fa-home article.page.center-page .content-scroll-wrapper { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
 </style>
 <script>
 (function () {
@@ -229,6 +232,7 @@
   function apply(anim) {
     var home = homePg && page() === homePg, root = document.documentElement;
     if (anim) { root.classList.add('fa-feat-anim'); clearTimeout(apply.t); apply.t = setTimeout(function () { root.classList.remove('fa-feat-anim'); }, 600); }
+    root.classList.toggle('fa-home', !!home);                    // accueil : pas de défilement
     root.classList.toggle('fa-feat-off', !!home && !featured);
     root.classList.toggle('fa-arch-on', !!home && archives);
     if (nav) { nav.fd.classList.toggle('fa-sel', !!home && featured); nav.ad.classList.toggle('fa-sel', !!home && archives); }
