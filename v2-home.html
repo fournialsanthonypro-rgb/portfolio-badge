@@ -316,6 +316,7 @@
    dans exactement le même cadre et le même recadrage. Pour en ajouter une : « 'identifiant du bloc': 'fichier' ». */
 (function () {
   var BASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@0d56901bb57a2302db9331fd96b19ac715fff8f7/videos/';
+  var SAFARI = /^((?!chrome|chromium|crios|android).)*safari/i.test(navigator.userAgent);   // Safari refuse ces vidéos en mode « capture autorisée »
   var EXT = {
     '6b1edabd3b113606909f9261': 'buje.mp4',   // accueil : Buje
     '6b214b2f2665e77e01297de6': 'buje.mp4',   // page 2 (Buje) : vidéo du haut
@@ -331,7 +332,7 @@
         if (!old) {                                                 // bloc photo : la vidéo se pose par-dessus, même cadre (la photo reste dessous comme image d'attente)
           if (w.querySelector('video.fa-ext')) return;
           var pv = document.createElement('video');
-          pv.className = 'fa-ext'; pv.crossOrigin = 'anonymous';
+          pv.className = 'fa-ext'; if (!SAFARI) pv.crossOrigin = 'anonymous';
           pv.src = BASE + EXT[id];
           pv.muted = true; pv.loop = true; pv.autoplay = true; pv.playsInline = true; pv.preload = 'auto';
           ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { pv.setAttribute(a, ''); });
@@ -344,7 +345,7 @@
         if (old.__faExt) return;
         old.__faExt = true;
         var v = document.createElement('video');
-        v.className = 'fa-ext'; v.crossOrigin = 'anonymous';
+        v.className = 'fa-ext'; if (!SAFARI) v.crossOrigin = 'anonymous';
         v.src = BASE + EXT[id];
         v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
         ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { v.setAttribute(a, ''); });
