@@ -397,3 +397,23 @@
   }, 30);
 })();
 </script>
+<script>
+/* Accueil : aucun défilement, quel que soit le navigateur (Safari fait défiler même quand la page est bloquée en CSS) */
+(function () {
+  var root = document.documentElement;
+  function on() { return root.classList.contains('fa-home') && !document.getElementById('fa-info-open'); }
+  function stop(e) { if (on()) e.preventDefault(); }
+  window.addEventListener('wheel', stop, { passive: false, capture: true });
+  window.addEventListener('touchmove', stop, { passive: false, capture: true });
+  window.addEventListener('keydown', function (e) {
+    if (!on()) return;
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Spacebar'].indexOf(e.key) >= 0 && !/input|textarea/i.test((e.target || {}).tagName || '')) e.preventDefault();
+  }, true);
+  document.addEventListener('scroll', function (e) {           // si quelque chose a quand même défilé : on revient en haut
+    if (!on()) return;
+    var t = e.target;
+    if (t === document || t === document.documentElement || t === document.body) { if (window.scrollY) window.scrollTo(0, 0); }
+    else if (t && t.scrollTop) t.scrollTop = 0;
+  }, true);
+})();
+</script>
