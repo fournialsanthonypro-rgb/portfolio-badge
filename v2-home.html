@@ -96,9 +96,10 @@
         if (aCursor) aCursor.style.transform = 'translateY(' + (mid(t) - aBase) + 'px)';
       };
       // vidéo de chaque nom (hébergées sur GitHub) : visible pendant le survol du nom
-      var VBASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@770fb8446b01b0213ac8a4728bd13152203d43eb/archives/';
+      var VBASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@664a0ebf1ebdcd00356b47ac66a5238f138264d9/archives/';
       var VIDS = { '33hotline': '33hotline', 'canon': 'canon', 'clubb29xmissan': 'clubb29xmissan', 'epoque': 'epoque', 'hamza': 'hamza',
-        'johnjames': 'johnjames', 'makeitmarseille': 'makeitmarseille', 'mazda': 'mazda', 'passaj': 'passaj', 'villedaixenprovence': 'villedaix' };
+        'johnjames': 'johnjames', 'makeitmarseille': 'makeitmarseille', 'mazda': 'mazda', 'passaj': 'passaj', 'villedaixenprovence': 'villedaix',
+        'atstudio': 'atstudio', 'gleamer': 'gleamer', 'museecantini': 'museecantini' };
       var key = function (t) { return txt(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
       var box = document.createElement('div'); box.className = 'fa-avids'; pg.appendChild(box);
       var vOf = {};
