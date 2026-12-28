@@ -81,6 +81,11 @@
     var texts = [].slice.call(root.querySelectorAll('.rmwidget.widget-text-v3')).filter(function (w) { return w.offsetWidth; });
     var shapes = [].slice.call(root.querySelectorAll('.rmwidget.widget-shape')).filter(function (w) { return w.offsetWidth && w.offsetWidth < 20; });
     var mid = function (w) { return w.offsetTop + w.offsetHeight / 2; };
+    var nearest = function (t, not) {                                // petit cercle à gauche d'un nom, le plus proche en hauteur
+      var best = null, d = 1e9;
+      shapes.forEach(function (sh) { if (sh === not || sh.offsetLeft >= t.offsetLeft) return; var k = Math.abs(mid(sh) - mid(t)); if (k < d && k < 20) { d = k; best = sh; } });
+      return best;
+    };
 
     initNav();
 
@@ -92,7 +97,8 @@
     // 3. Archives : liste de noms en bas à gauche, à la place des projets (autres textes de la colonne de gauche) + son propre curseur
     var aItems = texts.filter(function (t) { return !MEDIA[txt(t).toLowerCase()] && t.offsetLeft < 200; }).sort(function (a, b) { return a.offsetTop - b.offsetTop; });
     if (aItems.length) {
-      var aCursor = shapes.filter(function (s) { return s !== cursor && s.offsetLeft < aItems[0].offsetLeft && s.offsetTop > aItems[0].offsetTop - 10 && s.offsetTop < aItems[aItems.length - 1].offsetTop + 20; })[0];
+      var pCur = nearest(items[0]);                                  // cercle des projets = le plus proche de Buje ; celui des Archives = le plus proche du 1er nom
+      var aCursor = nearest(aItems[0], pCur);
       var aBase = aCursor ? mid(aCursor) : 0;
       aItems.forEach(function (t) { t.classList.add('fa-aitem'); });
       if (aCursor) aCursor.classList.add('fa-acursor');
@@ -129,7 +135,7 @@
       archCtl = { reset: function () { aSelect(aItems[0]); showVid(null); Object.keys(vOf).forEach(function (k) { vOf[k].preload = 'auto'; }); } };
       aSelect(aItems[0]);
     }
-    var cursor = shapes.filter(function (s) { return s.offsetLeft < items[0].offsetLeft && s.offsetTop > items[0].offsetTop - 10 && s.offsetTop < items[items.length - 1].offsetTop + 20; })[0];
+    var cursor = nearest(items[0]);
     var media = {};
     Object.keys(MEDIA).forEach(function (k) { var m = pg.querySelector('[data-id="' + MEDIA[k] + '"]'); if (m) media[k] = m; });
     // tous les grands visuels de la page : un seul est visible à la fois
