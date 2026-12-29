@@ -380,6 +380,14 @@
       });
     });
   }
+  // Téléphone : versions légères (880x1100, ~0,6 à 1,7 Mo au lieu de 5 à 8 Mo) des vidéos de l'accueil et des pages projet
+  var MBASE = 'https://cdn.jsdelivr.net/gh/fournialsanthonypro-rgb/portfolio-badge@3da33a65815bc44b02df6902ee2930442b42dbff/videos/';
+  var LIGHT = { 'buje.mp4': 1, 'already-there.mp4': 1, 'om.mp4': 1 };
+  function isPhone() {
+    var pg = document.querySelector('article.page.center-page .page-content-container');
+    return (pg && pg.offsetWidth && pg.offsetWidth < 600) || window.matchMedia('(max-width: 600px)').matches;
+  }
+  function extSrc(id) { var f = EXT[id]; return isPhone() && LIGHT[f] ? MBASE + f.replace('.mp4', '-m.mp4') : BASE + f; }
   function swap() {
     arch();
     Object.keys(EXT).forEach(function (id) {
@@ -389,7 +397,7 @@
           if (w.querySelector('video.fa-ext')) return;
           var pv = document.createElement('video');
           pv.className = 'fa-ext'; pv.crossOrigin = 'anonymous';
-          pv.src = BASE + EXT[id];
+          pv.src = extSrc(id);
           pv.muted = true; pv.loop = true; pv.autoplay = true; pv.playsInline = true; pv.preload = 'auto';
           ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { pv.setAttribute(a, ''); });
           pv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;z-index:5;pointer-events:none;';
@@ -402,7 +410,7 @@
         old.__faExt = true;
         var v = document.createElement('video');
         v.className = 'fa-ext'; v.crossOrigin = 'anonymous';
-        v.src = BASE + EXT[id];
+        v.src = extSrc(id);
         v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
         ['muted', 'loop', 'autoplay', 'playsinline', 'webkit-playsinline'].forEach(function (a) { v.setAttribute(a, ''); });
         v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
