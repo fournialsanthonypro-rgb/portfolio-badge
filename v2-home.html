@@ -65,6 +65,12 @@
   html.fa-ready .fa-cursor { animation: faIn .9s ease-out both; }
   /* Textes des pages projets : chaque ligne apparaît en douceur, de haut en bas (les images ne sont pas animées) */
   .fa-line { animation: faUp 1.1s cubic-bezier(.16, 1, .3, 1) both; }
+  /* Téléphone en mode paysage : écran blanc qui demande de remettre le téléphone droit (on ne peut pas bloquer la rotation d'un site) */
+  @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+    html::after { content: "Please rotate your phone"; position: fixed; inset: 0; z-index: 2147483647; background: #fff; color: #000;
+      display: flex; align-items: center; justify-content: center; font: 500 15px/1.2 Inter, -apple-system, Helvetica, Arial, sans-serif; }
+    html, body { overflow: hidden !important; }
+  }
 </style>
 <script>
 (function () {
