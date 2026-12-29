@@ -71,6 +71,9 @@
       display: flex; align-items: center; justify-content: center; font: 500 15px/1.2 Inter, -apple-system, Helvetica, Arial, sans-serif; }
     html, body { overflow: hidden !important; }
   }
+  /* Protection des images : pas de glisser-déposer, pas de menu « Enregistrer » au doigt (iPhone / Android) */
+  img, video, svg, .widget-picture, .widget-video { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+  .widget-picture, .widget-video { -webkit-user-select: none; user-select: none; }
 </style>
 <script>
 (function () {
@@ -522,5 +525,20 @@
       l.el.classList.add('fa-line');
     });
   }, 80);
+})();
+</script>
+<script>
+/* Protection des images et vidéos : clic droit, glisser-déposer et appui long bloqués ; vidéos sans téléchargement ni image dans l'image */
+(function () {
+  function media(t) { return t && t.closest && t.closest('img, video, svg, picture, .widget-picture, .widget-video, .fa-avids, #fa-info canvas'); }
+  document.addEventListener('contextmenu', function (e) { if (media(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('dragstart', function (e) { if (media(e.target)) e.preventDefault(); }, true);
+  function lock() {
+    [].forEach.call(document.querySelectorAll('img:not([data-fa-lock]), video:not([data-fa-lock])'), function (el) {
+      el.setAttribute('data-fa-lock', ''); el.setAttribute('draggable', 'false');
+      if (el.tagName === 'VIDEO') { el.setAttribute('controlslist', 'nodownload noplaybackrate'); el.setAttribute('disablepictureinpicture', ''); el.disablePictureInPicture = true; }
+    });
+  }
+  lock(); setInterval(lock, 1000);
 })();
 </script>
